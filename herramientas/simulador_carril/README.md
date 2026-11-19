@@ -28,3 +28,18 @@ frena), si se detectó intersección y cuántos cuadros midió el centro del lad
 
 Línea de 2 cm, punteada de 10 cm cada 10 cm, latencia 0,1 s, 30 cuadros por segundo, y las medidas
 del auto de los `params.yaml` (`wheelbase_m`, `camera_to_rear_axle_m`).
+
+## Luz (`luz.py` y `casos_luz.py`)
+
+`luz.py` dibuja la misma pista como imagen BGR con colores y brillos (asfalto, línea, piso de
+afuera, exposición, gamma, sombras, reflejos, ruido) para que el detector segmente por color.
+`casos_luz.py` corre pistas x luces x detectores y cuenta las que no se salen, sin carril perdido
+más de 1 s ni intersección falsa:
+
+```bash
+python3 casos_luz.py --filtro "curva izq" --luces "poca luz,con luz" --det HSV
+```
+
+Los tonos salen de cuadros reales (poca luz: 2026-11-17; con luz: 2026-11-18). Es una aproximación
+para comparar, no para fijar un umbral. La segmentación corre sobre la vista cenital, no sobre la
+imagen en perspectiva, así que `l_block_size_px` es aproximado. Una corrida tarda ~7 s.

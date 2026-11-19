@@ -251,7 +251,7 @@ class Resultado:
 
 def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=0.1,
            lane_cambios=None, ctrl_cambios=None, fps=30.0, detector='hsv_ventanas',
-           t_max=None, salida_m=None, kalman=None):
+           t_max=None, salida_m=None, kalman=None, foto=None):
     marcas = marcas or Marcas()
     track = Track(segs)
     det = detectores.crear(lane_config(detector=detector, **(lane_cambios or {})))
@@ -290,7 +290,7 @@ def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=
             res.salio, res.t_salida = True, round(t, 2)
         if abs(d_car) > LANE_W * 1.5:
             break
-        img = render(track, marcas, (x, y, th), t)
+        img = foto(track, marcas, (x, y, th), t) if foto else render(track, marcas, (x, y, th), t)
         try:
             r = det.detect(img, tracker.previas(t), tracker.centro_previo(t))
         except Exception as e:  # noqa
