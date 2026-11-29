@@ -48,7 +48,7 @@ def test_el_registro_tiene_los_algoritmos_que_acepta_la_configuracion():
 
 def test_un_nombre_desconocido_se_rechaza():
     with pytest.raises(ValueError):
-        algoritmos.crear('stanley')
+        algoritmos.crear('lqr')
 
 
 # --- contrato: todos los algoritmos --------------------------------------------------------

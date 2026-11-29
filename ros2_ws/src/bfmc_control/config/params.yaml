@@ -78,7 +78,31 @@ control:
     # de siempre) o pure_pursuit (A2-155). El PID queda por defecto hasta validar Pure Pursuit
     # en pista. Se elige al lanzar (control_algorithm:=) o en el visor antes de conectar, y se
     # puede cambiar en vivo: ros2 param set /control algorithm pure_pursuit
+    # De referencia, para comparar con los anteriores (no se usan por defecto):
+    #   industrial_hibrido: el control del informe de Ingeniería Industrial (5.2.4.6), geométrico + PID.
+    #   stanley: Stanley (Hoffmann et al., 2007; informe 4.7.4). Usa wheelbase_m y camera_to_rear_axle_m.
     algorithm: pid
+
+    # industrial_hibrido. Error angular e = θC + industrial_lateral_gain * desvío, con θC el ángulo
+    # del segmento entre el centro del carril en la fila de medición y industrial_lookahead_m más
+    # adelante. Después: filtro de entrada -> zona muerta -> PID -> suavizado de salida -> tope.
+    # El informe no publica sus valores ("se ajustaron en pista"): todos [asumido]. Las ganancias
+    # son en rad de giro por rad de error (no son las del pid de arriba, que son por metro).
+    industrial_lookahead_m: 0.30       # [m] del punto actual al anticipado; dentro de la vista (0,35 a 0,95 m de la cámara) [asumido]
+    industrial_lateral_gain: 1.5       # [rad/m] 0,10 m de desvío pesan como 0,15 rad de rumbo [asumido]
+    industrial_kp: 1.0                 # [rad/rad] [asumido]
+    industrial_ki: 0.1                 # [1/s] [asumido]
+    industrial_kd: 0.05                # [s] [asumido]
+    industrial_deadband_rad: 0.02      # [rad] ~1°: equivale a la banda de ±10 px del control ON/OFF del informe [asumido]
+    industrial_integral_limit_rad: 0.1 # [rad] anti-windup [asumido]
+    industrial_input_alpha: 0.6        # (0, 1] filtro de la entrada; 1 = sin filtro [asumido]
+    industrial_output_alpha: 0.7       # (0, 1] suavizado de la salida; 1 = sin filtro [asumido]
+
+    # stanley: giro = rumbo + atan(stanley_k * desvío / (stanley_softening_mps + v)) + stanley_ff_gain * atan(L * curvatura),
+    # con desvío y rumbo llevados al eje delantero y v = cruise_speed_mps (no hay odometría).
+    stanley_k: 2.5                     # [1/s] [asumido: Hoffmann et al. usan 2,5 en el auto real]
+    stanley_softening_mps: 0.1         # [m/s] [asumido]
+    stanley_ff_gain: 1.0               # 0 = la forma simplificada del informe (sin término de régimen) [asumido]
 
     # Pure Pursuit. Marco del auto: origen en el eje trasero, x adelante. La vista cenital
     # empieza a calib_forward_near_m (0,45 m) delante de la cámara: Ld tiene que caer dentro

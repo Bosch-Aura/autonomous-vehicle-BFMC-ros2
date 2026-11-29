@@ -12,9 +12,12 @@ from bfmc_control.pure_pursuit import PurePursuitConfig
 
 PID = 'pid'
 PURE_PURSUIT = 'pure_pursuit'
+# De referencia (etapa anterior, informe de Ingeniería Industrial): para comparar.
+INDUSTRIAL_HIBRIDO = 'industrial_hibrido'
+STANLEY = 'stanley'
 # Nombres de los algoritmos de giro. Tienen que coincidir con algoritmos.REGISTRO (lo
 # verifica un test): están acá para validar la configuración sin importar los algoritmos.
-ALGORITMOS = (PID, PURE_PURSUIT)
+ALGORITMOS = (PID, PURE_PURSUIT, INDUSTRIAL_HIBRIDO, STANLEY)
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,24 @@ class ControlConfig:
     # la velocidad baja a esta fracción: no hay controlador que la tome, así que se entra más
     # despacio para que el error sea menor. 1 = apagado.
     infeasible_curve_speed_factor: float = 1.0
+    # industrial_hibrido (informe de Ingeniería Industrial, 5.2.4.6 y 4.7.5): un módulo
+    # geométrico junta el desvío y la dirección futura del centro del carril en un error
+    # angular, e = θC + industrial_lateral_gain · desvío, y un PID propio lo corrige. Sus
+    # ganancias son adimensionales (rad de giro por rad de error), aparte de las del pid.
+    industrial_lookahead_m: float = 0.30        # [m] del punto actual al anticipado
+    industrial_lateral_gain: float = 1.5        # [rad/m] peso del desvío en el error
+    industrial_kp: float = 1.0
+    industrial_ki: float = 0.1                  # [1/s]
+    industrial_kd: float = 0.05                 # [s]
+    industrial_deadband_rad: float = 0.02       # errores menores se toman como 0
+    industrial_integral_limit_rad: float = 0.1  # anti-windup por limitación (4.7.1)
+    industrial_input_alpha: float = 0.6         # (0, 1] filtro de la entrada; 1 = sin filtro
+    industrial_output_alpha: float = 0.7        # (0, 1] suavizado de la salida; 1 = sin filtro
+    # stanley (Hoffmann et al., 2007; informe 4.7.4): δ = eψ + atan(k · ey / (v_s + v)) en el
+    # eje delantero, más ff_gain · atan(L · curvatura) (el término de régimen del original).
+    stanley_k: float = 2.5                      # [1/s] ganancia del desvío
+    stanley_softening_mps: float = 0.1          # [m/s] evita dividir por 0 a baja velocidad
+    stanley_ff_gain: float = 1.0                # 0 = la forma simplificada del informe
     algorithm: str = PID
     pure_pursuit: Optional[PurePursuitConfig] = None
 
@@ -124,10 +145,28 @@ class ControlConfig:
                              'error_shift_tight_kappa_full')
         if not 0.0 < self.infeasible_curve_speed_factor <= 1.0:
             raise ValueError('infeasible_curve_speed_factor debe estar en (0, 1]')
+        if self.industrial_lookahead_m <= 0.0 or self.industrial_lateral_gain < 0.0:
+            raise ValueError('industrial_lookahead_m debe ser positiva e industrial_lateral_gain '
+                             'no negativa')
+        if min(self.industrial_kp, self.industrial_ki, self.industrial_kd,
+               self.industrial_deadband_rad, self.industrial_integral_limit_rad) < 0.0:
+            raise ValueError('las ganancias, la zona muerta y el tope del integral de '
+                             'industrial_hibrido no pueden ser negativos')
+        if not (0.0 < self.industrial_input_alpha <= 1.0
+                and 0.0 < self.industrial_output_alpha <= 1.0):
+            raise ValueError('industrial_input_alpha e industrial_output_alpha deben estar en '
+                             '(0, 1]')
+        if (self.stanley_k < 0.0 or self.stanley_softening_mps <= 0.0
+                or self.stanley_ff_gain < 0.0):
+            raise ValueError('stanley_k y stanley_ff_gain no pueden ser negativos y '
+                             'stanley_softening_mps debe ser positivo')
         if self.algorithm not in ALGORITMOS:
             raise ValueError('algorithm debe ser uno de: %s' % ', '.join(ALGORITMOS))
         if self.algorithm == PURE_PURSUIT and self.pure_pursuit is None:
             raise ValueError('pure_pursuit necesita sus parámetros')
+        if self.algorithm == STANLEY and self.pure_pursuit is None:
+            raise ValueError('stanley necesita wheelbase_m y camera_to_rear_axle_m (parámetros '
+                             'de pure_pursuit)')
         if self.curvature_ff_gain > 0.0 and self.pure_pursuit is None:
             raise ValueError('el término de curvatura necesita wheelbase_m (parámetros de '
                              'pure_pursuit)')

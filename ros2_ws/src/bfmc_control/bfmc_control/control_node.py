@@ -18,6 +18,10 @@ PARAMETROS_DE_LA_LOGICA = (
     'curvature_ff_gain', 'curvature_ff_min_confidence', 'curvature_ff_max', 'curvature_ff_hold_s',
     'turn_delay_m', 'error_shift_m', 'infeasible_curve_speed_factor',
     'error_shift_tight_m', 'error_shift_tight_kappa_start', 'error_shift_tight_kappa_full',
+    'industrial_lookahead_m', 'industrial_lateral_gain', 'industrial_kp', 'industrial_ki',
+    'industrial_kd', 'industrial_deadband_rad', 'industrial_integral_limit_rad',
+    'industrial_input_alpha', 'industrial_output_alpha',
+    'stanley_k', 'stanley_softening_mps', 'stanley_ff_gain',
 )
 # Pure Pursuit (A2-155): nombre del parámetro = campo de PurePursuitConfig.
 PARAMETROS_DE_PURE_PURSUIT = (
@@ -30,7 +34,8 @@ PARAMETROS_DE_PURE_PURSUIT = (
 class ControlNode(Node):
     """Lee /perception/lane y publica el comando de dirección en /control/lane_cmd.
 
-    `algorithm` elige el algoritmo de giro de algoritmos/ (pid o pure_pursuit, ADR-0004). Se
+    `algorithm` elige el algoritmo de giro de algoritmos/ (pid, pure_pursuit, o los de
+    referencia industrial_hibrido y stanley, ADR-0004). Se
     puede cambiar en vivo: el visor lo manda al conectarse. El encabezado del
     comando lleva el instante de la imagen de la que salió (el de LaneState), así se
     puede medir la latencia de punta a punta en /cmd/drive.

@@ -33,6 +33,15 @@ Se elige al lanzar (`ros2 launch bfmc_control control.launch.py algorithm:=pure_
 
 Para agregar uno: una clase en `algoritmos/`, una línea en `algoritmos.REGISTRO` y su nombre en `tipos.ALGORITMOS`. `test/test_algoritmos.py` le corre el contrato a todo el registro.
 
+### Algoritmos de referencia: `industrial_hibrido` y `stanley`
+
+Son de la etapa anterior, para comparar con `pid` y `pure_pursuit` con el mismo resto del sistema. Ninguno es el de por defecto. El informe no publica sus valores numéricos: todos los del YAML son supuestos.
+
+- **`industrial_hibrido`** reproduce el control del informe de Ingeniería Industrial (5.2.4.5, 5.2.4.6 y Figura 29; marco teórico 4.6.4, 4.7.1, 4.7.2, 4.7.5 y 4.7.6). Un módulo geométrico junta la posición actual y la dirección futura en un error angular, `e = θC + industrial_lateral_gain · desvío`, donde θC es el ángulo del segmento entre el centro del carril en la fila de medición y `industrial_lookahead_m` más adelante (`atan2(Δx, Δy)`, sobre `x(s) = desvío + tan(rumbo)·s + curvatura·s²/2`). Después: filtro exponencial de la entrada, zona muerta, PID con el Δt real y anti-windup por limitación del integral, y suavizado exponencial de la salida. A diferencia de nuestro `pid`, no tiene término de curvatura, espera antes de doblar ni corrimiento del error. Con una sola línea no usa la curvatura (la misma regla que los demás).
+- **`stanley`** (Hoffmann et al., 2007; informe 4.7.4, que el informe planteó como próximo paso y el Plan de Trabajo prometía): `δ = eψ + atan(stanley_k · ey / (stanley_softening_mps + v)) + stanley_ff_gain · atan(L · κ)`, con los errores llevados al eje delantero sobre la parábola del carril y `v = cruise_speed_mps` (no hay odometría). El último término es el giro de régimen del artículo original; con `stanley_ff_gain: 0` queda la forma simplificada del informe. Necesita `wheelbase_m` y `camera_to_rear_axle_m`.
+
+Los dos devuelven la velocidad de crucero; la saturación, el filtro común (`filter_alpha`), el límite de velocidad de giro y el de la curva imposible son los de `ControlLogic`.
+
 ## Pure Pursuit (A2-155)
 
 Marco del auto: origen en el eje trasero, x adelante, y a la izquierda.
@@ -77,7 +86,15 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 | `hold_steer_s` | s | Cuánto se sostiene el último giro con carril al perderlo. 0 = enderezar enseguida |
 | `turn_delay_m` | m | Espera antes de doblar: el término de curvatura se retrasa `turn_delay_m / cruise_speed_mps`. La curva empieza más tarde y el giro de régimen no cambia. 0 = como antes. Solo en el PID |
 | `error_shift_m` | m | Evalúa el desvío y el rumbo esta distancia más cerca del auto sobre la misma línea. Baja también el giro de régimen en la curva. 0 = apagado. Solo en el PID |
-| `algorithm` | — | `pid` o `pure_pursuit` |
+| `algorithm` | — | `pid`, `pure_pursuit`, o los de referencia `industrial_hibrido` y `stanley` |
+| `industrial_lookahead_m` | m | Del punto actual al anticipado (`industrial_hibrido`) |
+| `industrial_lateral_gain` | rad/m | Peso del desvío en el error angular (`industrial_hibrido`) |
+| `industrial_kp`, `industrial_ki`, `industrial_kd` | —, 1/s, s | PID de `industrial_hibrido`, sobre el error en rad |
+| `industrial_deadband_rad`, `industrial_integral_limit_rad` | rad | Zona muerta y tope del integral (`industrial_hibrido`) |
+| `industrial_input_alpha`, `industrial_output_alpha` | — | Filtros exponenciales de la entrada y de la salida, en (0, 1]. 1 = sin filtro |
+| `stanley_k` | 1/s | Ganancia del desvío de Stanley |
+| `stanley_softening_mps` | m/s | Constante que evita dividir por 0 a baja velocidad |
+| `stanley_ff_gain` | — | Peso del giro de régimen `atan(L · κ)`. 0 = forma simplificada del informe |
 | `wheelbase_m`, `camera_to_rear_axle_m` | m | Medidas del auto para Pure Pursuit |
 | `lookahead_min_m`, `lookahead_max_m`, `lookahead_gain_s` | m, m, s | Distancia de mirada |
 | `lookahead_curve_m`, `lookahead_curve_kappa` | m, 1/m | Ld en la curva más cerrada y curvatura con la que se llega a ella |
@@ -110,7 +127,7 @@ ros2 launch bfmc_control control.launch.py
 ## Estructura
 
 - `bfmc_control/control_logic.py`: lo común a todos los algoritmos (sin carril, saturación, filtro, límites), sin ROS. El tiempo entra como argumento.
-- `bfmc_control/algoritmos/`: un algoritmo por archivo (`pid.py`, `pure_pursuit.py`), la base (`base.py`) y el registro (`__init__.py`). ADR-0004.
+- `bfmc_control/algoritmos/`: un algoritmo por archivo (`pid.py`, `pure_pursuit.py` y los de referencia `industrial_hibrido.py` y `stanley.py`), la base (`base.py`) y el registro (`__init__.py`). ADR-0004.
 - `bfmc_control/tipos.py`: `LaneInput`, `ControlOutput` y `ControlConfig`.
 - `bfmc_control/pure_pursuit.py`: las cuentas de Pure Pursuit (punto objetivo, ley de control, velocidad).
 - `bfmc_control/control_node.py`: conecta mensajes con la lógica.
