@@ -49,6 +49,18 @@ El parámetro `detector` elige cómo se separan las marcas del piso. Todo lo dem
 |---|---|---|
 | `hsv_ventanas` | Umbral fijo en HSV (`white_hsv_min`, `white_hsv_max`). El de siempre. | Luz pareja |
 | `l_adaptativo` | Canal L de HLS; un píxel es línea si es `l_offset` más claro que el promedio de su zona de `l_block_size_px` **y** su L es ≥ `l_min`. CLAHE opcional (`clahe_clip` > 0). | Sombras y sol directo (informe, 4.3 y 5.2.4.4) |
+| `industrial_dbscan` | **De referencia** (etapa anterior): el pipeline del informe de Ingeniería Industrial, 5.2.4.4. Multi umbral (Otsu sobre L suavizado entre cuadros, ∩ umbral local de `l_adaptativo`, ∩ poca saturación) y, en vez de ventanas deslizantes, franjas horizontales con puntos candidatos agrupados con DBSCAN y un polinomio por grupo. | Para comparar con los propios, no por defecto |
+
+### El detector de referencia `industrial_dbscan`
+
+Reproduce lo que describe el informe de la etapa anterior para poder compararlo, en la misma pista y con el mismo resto del sistema (chequeos, Kalman, medición y control son los comunes). Es el único que cambia también la búsqueda de líneas (`_buscar_lineas`), porque esa es la diferencia que se quiere medir.
+
+1. **Multi umbral.** Tres criterios que se tienen que cumplir: L ≥ umbral de Otsu (calculado solo dentro del trapecio de la vista cenital y suavizado entre cuadros con `dbscan_threshold_alpha`, nunca por debajo de `l_min`); L `l_offset` más claro que su zona de `l_block_size_px`; saturación ≤ `white_hsv_max[1]`.
+2. **Franjas y candidatos.** La vista cenital se corta en `dbscan_strips` franjas. En cada una, cada marca de ancho entre `dbscan_mark_min_m` y `dbscan_mark_max_m` (una columna cuenta si tiene al menos `dbscan_strip_fill` de sus filas en blanco) da un punto en el medio de sus bordes. Más ancho es una línea de pare o piso y no da punto.
+3. **DBSCAN** sobre los candidatos en metros (`dbscan_eps_m`, `dbscan_min_samples`). Lo aislado es ruido (reflejos).
+4. **Reconstrucción.** Con el polinomio del cuadro anterior, los grupos a menos de `search_margin_m` de él son esa línea (método `dbscan+previa`). Si no, los grupos se juntan por su pie (tramos de una discontinua) y se eligen las dos líneas con más píxeles, separadas al menos medio carril (método `dbscan`). Polinomio de segundo grado por línea.
+
+El informe no da valores: todos los `dbscan_*` son supuestos (ver el YAML). Diferencias con el informe, para respetar el contrato común: se segmenta la imagen de la cámara y no la ya transformada, y el umbral suavizado es la única memoria del detector (se reinicia al cambiar un parámetro; `dbscan_threshold_alpha: 1` la apaga). En la imagen de depuración cenital se ven los candidatos de cada línea (puntos verdes y azules) y los que DBSCAN tomó por ruido (círculos rojos).
 
 Se elige al lanzar (`ros2 launch bfmc_lane_detection lane_detection.launch.py detector:=l_adaptativo`, o `lane_detector:=` en `bfmc_bringup/system.launch.py`), desde el visor antes de Conectar, o en vivo con `ros2 param set /lane_detection detector l_adaptativo`. Con el ESP32 en `RUNNING` el cambio se rechaza.
 
@@ -128,6 +140,7 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 | Detector (ADR-0004) | `detector` |
 | Color (`hsv_ventanas`) | `white_hsv_min`, `white_hsv_max`, `morph_kernel_px` |
 | Canal L (`l_adaptativo`) | `l_block_size_px`, `l_offset`, `l_min`, `clahe_clip` |
+| Referencia (`industrial_dbscan`) | `dbscan_threshold_alpha`, `dbscan_strips`, `dbscan_strip_fill`, `dbscan_mark_min_m`, `dbscan_mark_max_m`, `dbscan_eps_m`, `dbscan_min_samples` (más `l_block_size_px`, `l_offset`, `l_min` y `white_hsv_max[1]`) |
 | Imagen | `roi_top_fraction`, `warp_width`, `warp_height` |
 | Pista | `lane_width_m` (no cambia la escala) |
 | Geometría | `calib_height_m`, `calib_pitch_deg`, `calib_roll_deg`, `camera_intrinsics`, `calib_forward_near_m`, `calib_forward_far_m`, `calib_half_width_m` |
@@ -232,7 +245,7 @@ Que la configuración sea la correcta para la cámara y la iluminación reales s
 
 ## Estructura
 
-- `detectores/`: un detector por archivo (`hsv_ventanas.py`, `l_adaptativo.py`) y el registro (`__init__.py`, `crear`). ADR-0004.
+- `detectores/`: un detector por archivo (`hsv_ventanas.py`, `l_adaptativo.py` y el de referencia `industrial_dbscan.py`) y el registro (`__init__.py`, `crear`). ADR-0004.
 - `lane_detection_logic.py`: el pipeline común, sin ROS. Cada imagen se procesa sola. `detect` devuelve el resultado; `analizar` devuelve además lo que el detector vio (máscara, ventanas, curvas).
 - `lane_debug.py`: dibuja las dos imágenes de depuración a partir de ese análisis, sin ROS.
 - `image_utils.py`: convierte un mensaje de imagen a un arreglo BGR, y una profundidad a metros, sin `cv_bridge`.

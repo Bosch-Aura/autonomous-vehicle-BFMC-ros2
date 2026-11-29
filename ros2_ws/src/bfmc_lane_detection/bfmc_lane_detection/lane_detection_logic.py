@@ -7,6 +7,8 @@ paso 1, la segmentación):
 
 1. Umbral de color: se aíslan las marcas blancas del carril. Este LaneDetector usa un
    umbral HSV fijo (el detector `hsv_ventanas`); `l_adaptativo` lo reemplaza.
+   `industrial_dbscan` (el de la etapa anterior, para comparar) reemplaza además el paso 4:
+   franjas con puntos candidatos y DBSCAN en vez de ventanas deslizantes.
 2. Región de interés: se descarta la parte alta de la imagen (cielo, fondo).
 3. Vista cenital: una transformación de perspectiva "aplana" el piso, así las
    líneas paralelas del carril quedan paralelas y las distancias son uniformes.
@@ -110,6 +112,16 @@ class LaneConfig:
     # buscar líneas e intersecciones. 0 = no se borra nada.
     crosswalk_min_stripes: int = 0
     crosswalk_margin_m: float = 0.08
+    # Detector industrial_dbscan (informe de Ingeniería Industrial, 5.2.4.4): franjas con
+    # puntos candidatos + DBSCAN. Usa además l_block_size_px, l_offset, l_min y
+    # white_hsv_max[1] en su segmentación multi umbral.
+    dbscan_strips: int = 20             # franjas horizontales de la vista cenital
+    dbscan_strip_fill: float = 0.25     # fracción de filas blancas para que una columna cuente
+    dbscan_mark_min_m: float = 0.008    # [m] ancho mínimo de una marca en una franja
+    dbscan_mark_max_m: float = 0.08     # [m] ancho máximo (más ancho: línea de pare, piso)
+    dbscan_eps_m: float = 0.06          # [m] radio de vecindad de DBSCAN
+    dbscan_min_samples: int = 3         # vecinos (contándose) para ser núcleo
+    dbscan_threshold_alpha: float = 0.5  # (0, 1] suavizado del umbral de Otsu; 1 = sin memoria
 
     def __post_init__(self):
         if len(self.white_hsv_min) != 3 or len(self.white_hsv_max) != 3:
@@ -166,6 +178,13 @@ class LaneConfig:
             raise ValueError('floor_max_line_m no puede ser negativo')
         if self.clahe_clip < 0.0:
             raise ValueError('clahe_clip no puede ser negativo')
+        if self.dbscan_strips < 3 or self.dbscan_min_samples < 1:
+            raise ValueError('dbscan_strips debe ser al menos 3 y dbscan_min_samples al menos 1')
+        if not 0.0 < self.dbscan_strip_fill <= 1.0 or not 0.0 < self.dbscan_threshold_alpha <= 1.0:
+            raise ValueError('dbscan_strip_fill y dbscan_threshold_alpha deben estar en (0, 1]')
+        if not 0.0 < self.dbscan_mark_min_m <= self.dbscan_mark_max_m or self.dbscan_eps_m <= 0.0:
+            raise ValueError('hace falta 0 < dbscan_mark_min_m <= dbscan_mark_max_m y '
+                             'dbscan_eps_m positivo')
         if not 0.0 < self.intersection_row_fraction <= 1.0 or self.intersection_min_rows < 1:
             raise ValueError('intersection_row_fraction debe estar en (0, 1] y '
                              'intersection_min_rows ser al menos 1')

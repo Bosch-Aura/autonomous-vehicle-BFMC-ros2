@@ -16,6 +16,10 @@ lane_detection:
     #   hsv_ventanas: umbral fijo en HSV (sección 1).
     #   l_adaptativo: canal L de HLS con umbral adaptativo local (sección 1b); aguanta
     #                 sombras y cambios de luz mejor que un umbral fijo.
+    #   industrial_dbscan: DE REFERENCIA, el pipeline del informe de Ingeniería Industrial
+    #                 (etapa anterior, 5.2.4.4) para comparar: multi umbral + franjas con
+    #                 puntos candidatos + DBSCAN + polinomio (sección 1c). Además de la
+    #                 segmentación cambia la búsqueda de líneas (no usa ventanas deslizantes).
     # Se elige al lanzar (lane_detector:=...) o desde el visor antes de conectar. Con el auto
     # andando (ESP32 en RUNNING) se rechaza el cambio.
     detector: hsv_ventanas
@@ -40,6 +44,19 @@ lane_detection:
     l_offset: 15                     # cuánto más claro que la vecindad, 0-255 [asumido]
     l_min: 120                       # piso absoluto de L, 0-255 [asumido]
     clahe_clip: 0.0                  # ecualización CLAHE del canal L antes del umbral; 0 = apagada
+
+    # 1c. Detector industrial_dbscan (informe de Ingeniería Industrial, 5.2.4.4). El informe no da
+    # valores numéricos: todos son [asumido] y se eligieron con la escala de esta vista (1,25 mm/px
+    # en x, 1,5 mm/px en y). Su segmentación es la intersección de tres umbrales: Otsu sobre L
+    # suavizado entre cuadros (nunca menor que l_min), el local de 1b (l_block_size_px, l_offset) y
+    # poca saturación (S <= white_hsv_max[1]).
+    dbscan_threshold_alpha: 0.5      # (0, 1] T(k) = a * Otsu(k) + (1 - a) * T(k-1); 1 = sin memoria [asumido]
+    dbscan_strips: 20                # franjas horizontales (de 3 cm con warp_height 400) [asumido]
+    dbscan_strip_fill: 0.25          # (0, 1] fracción de filas blancas para que una columna de la franja cuente [asumido]
+    dbscan_mark_min_m: 0.008         # [m] marca más angosta: menos es ruido [asumido]
+    dbscan_mark_max_m: 0.08          # [m] marca más ancha (una línea de 2 cm cruzada a 45° en la franja): más es pare o piso [asumido]
+    dbscan_eps_m: 0.06               # [m] radio de DBSCAN: más que la separación entre franjas y mucho menos que el carril [asumido]
+    dbscan_min_samples: 3            # vecinos (contándose) para ser núcleo [asumido]
 
     # 2. Región de interés: se descarta esta fracción de arriba de la imagen. Tiene que quedar
     # por encima del trapecio (su borde lejano); si no, tapa la parte lejana de la vista.

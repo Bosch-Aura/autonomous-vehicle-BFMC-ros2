@@ -5,7 +5,7 @@ posición conocida miden lo mismo. Además, l_adaptativo tiene que encontrar una
 sombra que el umbral fijo en HSV pierde. Misma escala que test_lane_detection_logic.py.
 """
 from bfmc_lane_detection import detectores
-from bfmc_lane_detection.detectores import HsvVentanas, LAdaptativo
+from bfmc_lane_detection.detectores import HsvVentanas, IndustrialDbscan, LAdaptativo
 from bfmc_lane_detection.lane_detection_logic import LaneConfig, LaneDetector
 import numpy as np
 import pytest
@@ -46,8 +46,9 @@ def con_sombra_a_la_izquierda(imagen, factor=0.6):
 
 # --- registro -----------------------------------------------------------------
 
-def test_el_registro_tiene_los_dos_detectores():
-    assert detectores.REGISTRO == {'hsv_ventanas': HsvVentanas, 'l_adaptativo': LAdaptativo}
+def test_el_registro_tiene_los_tres_detectores():
+    assert detectores.REGISTRO == {'hsv_ventanas': HsvVentanas, 'l_adaptativo': LAdaptativo,
+                                   'industrial_dbscan': IndustrialDbscan}
 
 
 @pytest.mark.parametrize('nombre', sorted(detectores.REGISTRO))

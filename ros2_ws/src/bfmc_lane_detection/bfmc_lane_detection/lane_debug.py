@@ -104,6 +104,12 @@ def dibujar_cenital(detector: LaneDetector, analisis: Analisis, modo: str = '',
             cv2.rectangle(imagen, (x_ini, y_ini), (x_fin - 1, y_fin - 1), color, grosor)
         if traza['base'] is not None:
             cv2.circle(imagen, (int(traza['base']), alto - 1), 6, color, -1)
+        # industrial_dbscan: los puntos candidatos de cada línea (uno por franja y marca).
+        for x, y in traza.get('candidatos', ()):
+            cv2.circle(imagen, (int(round(x)), int(round(y))), 3, color, -1)
+    # Los candidatos que DBSCAN tomó por ruido (reflejos, manchas).
+    for x, y in analisis.trazas.get('ruido', ()):
+        cv2.circle(imagen, (int(round(x)), int(round(y))), 3, ROJO, 1)
 
     for ajuste, color in ((analisis.izquierda, VERDE), (analisis.derecha, AZUL)):
         if ajuste is not None:
