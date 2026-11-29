@@ -78,6 +78,8 @@ Corre **uno de cada uno**: mientras está conectada, los selectores quedan bloqu
 
 También se pueden elegir al lanzar: `calibrar.sh --lane l_adaptativo` y, con `--auto`, `--control pure_pursuit`.
 
+Las opciones **Ref. industrial (DBSCAN)**, **Ref. industrial (geométrico + PID)** y **Ref. Stanley** son algoritmos de referencia de la etapa anterior (informe de Ingeniería Industrial), para comparar con los propios: no son los de por defecto. Con el detector de referencia se ven los deslizadores del canal L, porque su umbral los usa.
+
 Si la imagen se queda en "conectando…" y el panel del carril sí funciona, el pedido de la imagen no está recibiendo cuadros: abrí `http://<IP>:8080` y mirá si el topic figura en la lista, y probá `http://<IP>:8080/stream_viewer?topic=/camera/color/image_raw`.
 
 ### 3. Calibrar

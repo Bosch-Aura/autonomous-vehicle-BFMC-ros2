@@ -131,10 +131,13 @@
   <label>Carril <select id="sel-lane">
     <option value="hsv_ventanas">HSV + ventanas</option>
     <option value="l_adaptativo">Canal L adaptativo</option>
+    <option value="industrial_dbscan">Ref. industrial (DBSCAN)</option>
   </select></label>
   <label>Control <select id="sel-control">
     <option value="pid">PID</option>
     <option value="pure_pursuit">Pure Pursuit</option>
+    <option value="industrial_hibrido">Ref. industrial (geométrico + PID)</option>
+    <option value="stanley">Ref. Stanley</option>
   </select></label>
   <button id="conectar">Conectar</button>
   <button id="desconectar" class="sec">Desconectar</button>
@@ -429,7 +432,8 @@ function mostrarControles() {
     $(id).value = ajustes[campo];
     $('valor-' + id).textContent = fijo(ajustes[campo], decimales);
   });
-  const conCanalL = $('sel-lane').value === 'l_adaptativo';
+  // industrial_dbscan también umbraliza el canal L (con l_offset, l_min y l_block_size_px).
+  const conCanalL = ['l_adaptativo', 'industrial_dbscan'].includes($('sel-lane').value);
   $('grupo-hsv').hidden = conCanalL;
   $('grupo-l').hidden = !conCanalL;
   $('ancho-carril').value = fijo(ajustes.anchoCarril, 3);

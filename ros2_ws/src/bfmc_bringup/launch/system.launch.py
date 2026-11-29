@@ -76,10 +76,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'lane_detector', default_value=_del_yaml(
                 'bfmc_lane_detection', 'lane_detection', 'detector'),
-            description='Detector de carril: hsv_ventanas o l_adaptativo (ADR-0004).'),
+            description=('Detector de carril: hsv_ventanas, l_adaptativo o industrial_dbscan '
+                         '(de referencia) (ADR-0004).')),
         DeclareLaunchArgument(
             'control_algorithm', default_value=_del_yaml('bfmc_control', 'control', 'algorithm'),
-            description='Algoritmo de giro: pid o pure_pursuit (ADR-0004).'),
+            description=('Algoritmo de giro: pid, pure_pursuit, o industrial_hibrido y stanley '
+                         '(de referencia) (ADR-0004).')),
 
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(

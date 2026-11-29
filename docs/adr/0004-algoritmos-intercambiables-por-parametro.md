@@ -32,9 +32,31 @@ Cambios que vinieron con esta decisión:
 - El tope de dirección es **25°** en `bfmc_control` y en `bfmc_hardware_bridge` (lo controla `test_contracts.py`). Sale del informe, donde es la corrección del control ON/OFF, no un ángulo medido: `[por-verificar]` medir el ángulo real de las ruedas con el servo en cada tope.
 - La vista cenital pasa de 0,50 a 0,80 m de ancho (`calib_half_width_m: 0.40`, `warp_width: 640`, misma escala de 1,25 mm/px) para no perder la línea de afuera en las curvas cerradas.
 
+## Algoritmos de referencia de la etapa anterior (2026-11-29)
+
+Para poder comparar lo nuestro con lo que hizo el equipo de Ingeniería Industrial en la etapa anterior (informe "Desarrollo de vehículo autónomo en escala 1:10", Qualifications de marzo de 2026), se suman tres variantes **de referencia**, sin quitar ni cambiar las existentes. Ninguna es la de por defecto.
+
+| Variante | Paquete | Qué reproduce | Fuente |
+|---|---|---|---|
+| `industrial_dbscan` | `bfmc_lane_detection` | Segmentación multi umbral, franjas horizontales con puntos candidatos, DBSCAN y un polinomio por grupo, con búsqueda guiada por el cuadro anterior | Informe 5.2.4.4; marco teórico 4.3.1, 4.4, 4.5 |
+| `industrial_hibrido` | `bfmc_control` | Módulo geométrico (desvío + dirección futura θC en un error angular) seguido de filtro de entrada, zona muerta, PID con anti-windup y suavizado de la salida | Informe 5.2.4.5, 5.2.4.6 y Figura 29; 4.6.4, 4.7.1, 4.7.2, 4.7.5, 4.7.6 |
+| `stanley` | `bfmc_control` | δ = eψ + atan(k · ey / (v_s + v)), en el eje delantero, más el giro de régimen atan(L · κ) del artículo original (apagable) | Informe 4.7.4; Hoffmann et al. (2007); prometido en el Plan de Trabajo |
+
+Decisiones al llevarlos al contrato común:
+
+- **`industrial_dbscan` cambia también la búsqueda de líneas** (`_buscar_lineas`), no solo `_segmentar`: la diferencia con las ventanas deslizantes es justamente lo que se quiere comparar. Los chequeos, el Kalman y la medición siguen siendo los comunes, así que `LaneState` es el mismo.
+- **El informe segmenta la imagen ya transformada**; acá se segmenta la de la cámara, como en los otros detectores, y el umbral de Otsu se calcula solo con los píxeles del trapecio para que vea lo mismo que la vista cenital.
+- **El umbral suavizado entre cuadros (informe 4.3.1) es la única memoria de un detector.** Se reinicia al rehacer el detector y se apaga con `dbscan_threshold_alpha: 1`.
+- **El control recibe `LaneState`, no el polinomio.** El centro del carril se reconstruye con desvío, rumbo y curvatura en la fila de medición; el "punto actual" del informe es esa fila (la más cercana que se ve bien) y el anticipado está `industrial_lookahead_m` más adelante.
+- **El informe no da cuáles son "los múltiples umbrales" ni la fórmula exacta que junta desvío y dirección futura.** Se eligió lo más fiel al texto: la intersección de un umbral global adaptativo (Otsu), uno local y uno de color; y e = θC + k · desvío, el "error angular equivalente" de 4.7.5.
+- **Stanley usa la velocidad de crucero** como v porque no hay odometría (es la comandada, la misma que usa el Kalman).
+- **Ningún valor numérico sale del informe**: dice que las ganancias "se ajustaron experimentalmente en pista". Todos están marcados `[asumido]` en los `params.yaml`.
+
+`[por-verificar]` Correr las tres variantes en la pista contra `l_adaptativo`/`hsv_ventanas` y `pid`/`pure_pursuit`, a la misma velocidad y con el mismo protocolo de zonas, y anotar salidas de carril, carril perdido y oscilaciones.
+
 ## Cómo agregar una variante
 
-1. Una clase en un archivo nuevo de `detectores/` (hereda de `LaneDetector`, reemplaza `_segmentar`) o de `algoritmos/` (hereda de `AlgoritmoDeGiro`, implementa `calcular`).
+1. Una clase en un archivo nuevo de `detectores/` (hereda de `LaneDetector`, reemplaza `_segmentar`, y `_buscar_lineas` si cambia también la búsqueda) o de `algoritmos/` (hereda de `AlgoritmoDeGiro`, implementa `calcular`).
 2. Una línea en `REGISTRO`. En control, además, el nombre en `tipos.ALGORITMOS`.
 3. Sus parámetros en el `params.yaml` y en el nodo, y una opción en los selectores del visor.
 4. Los tests de contrato (`test_detectores.py`, `test_algoritmos.py`) recorren el `REGISTRO`: la variante nueva entra sola y tiene que pasarlos.

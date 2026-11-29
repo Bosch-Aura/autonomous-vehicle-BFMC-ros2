@@ -43,11 +43,11 @@ while [ "$#" -gt 0 ]; do
       puerto=$1
       shift ;;
     --lane)
-      [ "$#" -gt 0 ] || { echo "--lane necesita un valor (hsv_ventanas o l_adaptativo)" >&2; exit 2; }
+      [ "$#" -gt 0 ] || { echo "--lane necesita un valor (hsv_ventanas, l_adaptativo o industrial_dbscan)" >&2; exit 2; }
       lane=$1
       shift ;;
     --control)
-      [ "$#" -gt 0 ] || { echo "--control necesita un valor (pid o pure_pursuit)" >&2; exit 2; }
+      [ "$#" -gt 0 ] || { echo "--control necesita un valor (pid, pure_pursuit, industrial_hibrido o stanley)" >&2; exit 2; }
       control=$1
       shift ;;
     -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
