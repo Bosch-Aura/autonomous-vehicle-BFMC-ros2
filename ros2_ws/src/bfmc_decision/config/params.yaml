@@ -31,7 +31,8 @@ decision:
     min_sign_confidence: 0.6           # [0, 1] confianza mínima de una detección [asumido]
     stop_distance_m: 1.0               # [m] el stop se activa a esta distancia o menos [asumido]
     intersection_distance_m: 1.5       # [m] la intersección se activa a esta distancia o menos [asumido]
-    stop_labels: [stop]                # etiquetas de señal que piden un stop
+    # no_entry frena como un stop por ahora: todavía no hay maniobra para evitar esa salida.
+    stop_labels: [stop, no_entry]      # etiquetas de señal que piden un stop
     intersection_labels: [priority, roundabout]  # etiquetas que piden una intersección
 
     # Intersección.
