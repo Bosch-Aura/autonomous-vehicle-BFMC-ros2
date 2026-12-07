@@ -70,3 +70,9 @@ evita que la línea derecha se doble hacia las cajas: 98 % -> 100 % de cuadros c
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).
+
+**Ajuste paralelo.** `--paralelas`: con las dos líneas encontradas, las vuelve a ajustar juntas
+con la misma forma (x = a y² + b y + c, mismos a y b, distinto c). La continua, con muchos más
+píxeles, le presta la forma a la discontinua: con un solo trazo en la vista, la discontinua
+extrapolaba la parábola y abría la punta cercana (A2y_jctimyE, cuadros 245-267). También
+endereza la punta de la continua cuando una caja la tuerce (108-111).

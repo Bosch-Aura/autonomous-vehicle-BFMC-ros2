@@ -86,7 +86,7 @@ def armar_tracker(v: dict) -> LaneTracker:
 
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 guiado: bool = False, parte_recta: float = 0.0,
-                componentes_m: float = 0.0):
+                componentes_m: float = 0.0, paralelas: bool = False):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -103,6 +103,10 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
     - Componentes (con `componentes_m`): separa la máscara en manchas conectadas y borra
       entera cada una cuyo ancho medio (área / alto) supere `componentes_m`. A diferencia del
       top-hat, se va la mancha completa con sus bordes (las caras de las cajas).
+    - Paralelas (con `paralelas`): con las dos líneas encontradas, las vuelve a ajustar
+      juntas con la misma forma (a, b) y distinta posición (c). Cada una aporta los píxeles
+      cerca de su ajuste: la continua, con muchos más, le presta la forma a la discontinua,
+      que con un solo trazo extrapolaba la punta cercana hacia afuera.
     - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
       prolongada recta hasta el fondo, en vez de la curva entera.
     """
@@ -111,6 +115,37 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
     class DetectorFiltrado(base):
         previas = (None, None)
         margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
+
+        def _buscar_lineas(self, cenital, trazas=None, previas=(None, None)):
+            (izq, m_izq), (der, m_der) = super()._buscar_lineas(cenital, trazas, previas)
+            if paralelas and izq is not None and der is not None:
+                izq, der = self._ajuste_paralelo(cenital, izq, der)
+            return (izq, m_izq), (der, m_der)
+
+        def _ajuste_paralelo(self, cenital, izq, der):
+            cfg = self.config
+            margen = cfg.window_margin_px
+            ys, xs = np.nonzero(cenital)
+            grupos = []
+            for linea in (izq, der):
+                cerca = np.abs(xs - np.polyval(linea.coef, ys)) < margen
+                grupos.append((ys[cerca].astype(np.float64), xs[cerca].astype(np.float64)))
+            if any(g[0].size < cfg.min_pixels for g in grupos):
+                return izq, der
+            # x = a y² + b y + c_izq (o c_der): mínimos cuadrados con las dos a la vez.
+            filas, valores = [], []
+            for i, (y, x) in enumerate(grupos):
+                filas.append(np.column_stack([y * y, y, np.full_like(y, i == 0),
+                                              np.full_like(y, i == 1)]))
+                valores.append(x)
+            a, b, c_izq, c_der = np.linalg.lstsq(np.vstack(filas), np.concatenate(valores),
+                                                 rcond=None)[0]
+            nuevas = []
+            for linea, (y, x), c in zip((izq, der), grupos, (c_izq, c_der)):
+                coef = np.array([a, b, c])
+                residuo = float(np.mean(np.abs(np.polyval(coef, y) - x)))
+                nuevas.append(linea._replace(coef=coef, residuo_px=residuo))
+            return tuple(nuevas)
 
         def _borde(self, coef, filas):
             """Columna de la línea en cada fila, para tapar a partir de ella.
@@ -229,6 +264,9 @@ def main():
     parser.add_argument('--componentes', type=float, default=0.0, metavar='M',
                         help='[m] borrar entera cada mancha de la vista cenital con ancho medio '
                              '(área / alto) mayor a M: caras de cajas con sus bordes. Ej.: 0.03')
+    parser.add_argument('--paralelas', action='store_true',
+                        help='con las dos líneas, ajustarlas juntas con la misma forma '
+                             '(solo cambia la posición): la continua guía a la discontinua')
     parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
                         help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
                              'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
@@ -243,9 +281,9 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
-            or args.componentes > 0.0):
+            or args.componentes > 0.0 or args.paralelas):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
-                               args.tapar_recto, args.componentes)
+                               args.tapar_recto, args.componentes, args.paralelas)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
