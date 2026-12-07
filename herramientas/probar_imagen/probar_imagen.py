@@ -86,7 +86,8 @@ def armar_tracker(v: dict) -> LaneTracker:
 
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 guiado: bool = False, parte_recta: float = 0.0,
-                componentes_m: float = 0.0, paralelas: bool = False, pares: bool = False):
+                componentes_m: float = 0.0, paralelas: bool = False, pares: bool = False,
+                ancla: bool = False):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -112,6 +113,11 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
       centro quede más cerca del auto (o, si ya hay una línea, el pico a un ancho de carril
       de ella). Con un trapecio ancho, los picos más fuertes son las líneas continuas (la
       del carril y la exterior) y la discontinua pierde.
+    - Ancla (con `ancla`): toma como ancla la mancha más cercana al auto (la que llega más
+      abajo en la vista, con al menos min_pixels), la prolonga recta por sus dos puntas hasta
+      los bordes y pinta de negro todo lo que no se alcanza desde el auto sin cruzarla: lo que
+      está más allá de esa línea (piso, lona de otro color, otras líneas). Funciona con la
+      línea en cualquier ángulo, también casi horizontal en una curva cerrada.
     - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
       prolongada recta hasta el fondo, en vez de la curva entera.
     """
@@ -126,6 +132,61 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             if paralelas and izq is not None and der is not None:
                 izq, der = self._ajuste_paralelo(cenital, izq, der)
             return (izq, m_izq), (der, m_der)
+
+        def _tapar_detras_del_ancla(self, cenital):
+            cfg = self.config
+            alto, ancho = cenital.shape
+            # Las manchas se agrupan engrosadas: una línea cortada en pedazos (por el capó
+            # tapado o por un hueco) queda como una sola, y el ancla es la línea entera.
+            union = cv2.dilate(cenital, np.ones((25, 25), np.uint8))
+            cantidad, etiquetas, datos, _ = cv2.connectedComponentsWithStats(union, 8)
+            etiquetas[cenital == 0] = 0
+            if cantidad < 2:
+                return cenital
+            datos = datos.copy()
+            for i in range(1, cantidad):
+                ys_i, xs_i = np.nonzero(etiquetas == i)
+                datos[i, cv2.CC_STAT_AREA] = ys_i.size
+                if ys_i.size:
+                    datos[i, cv2.CC_STAT_TOP] = ys_i.min()
+                    datos[i, cv2.CC_STAT_HEIGHT] = ys_i.max() - ys_i.min() + 1
+            grandes = [i for i in range(1, cantidad)
+                       if datos[i, cv2.CC_STAT_AREA] >= cfg.min_pixels]
+            if not grandes:
+                return cenital
+            # La más cercana al auto: la que llega más abajo en la vista.
+            elegida = max(grandes, key=lambda i: datos[i, cv2.CC_STAT_TOP]
+                          + datos[i, cv2.CC_STAT_HEIGHT])
+            ys, xs = np.nonzero(etiquetas == elegida)
+            puntos = np.column_stack([xs, ys]).astype(np.float64)
+            centro = puntos.mean(axis=0)
+            _, _, ejes = np.linalg.svd(puntos - centro, full_matrices=False)
+            t = (puntos - centro) @ ejes[0]
+            grado = 2 if np.unique(np.round(t)).size > 10 else 1
+            fx, fy = np.polyfit(t, xs, grado), np.polyfit(t, ys, grado)
+            tt = np.linspace(t.min(), t.max(), 60)
+            curva = np.column_stack([np.polyval(fx, tt), np.polyval(fy, tt)])
+            largo = 2.0 * (alto + ancho)
+            puntas = []
+            for extremo, signo in ((t.min(), -1.0), (t.max(), 1.0)):
+                dx = np.polyval(np.polyder(fx), extremo)
+                dy = np.polyval(np.polyder(fy), extremo)
+                norma = math.hypot(dx, dy) or 1.0
+                base = np.array([np.polyval(fx, extremo), np.polyval(fy, extremo)])
+                puntas.append(base + signo * largo * np.array([dx, dy]) / norma)
+            linea = np.vstack([puntas[0], curva, puntas[1]]).astype(np.int32)
+            barrera = np.zeros((alto + 2, ancho + 2), np.uint8)
+            cv2.polylines(barrera[1:-1, 1:-1], [linea], False, 1, 3)
+            semilla = (ancho // 2, alto - 1)
+            if barrera[semilla[1] + 1, semilla[0] + 1]:
+                return cenital
+            alcanzado = np.zeros((alto, ancho), np.uint8)
+            cv2.floodFill(alcanzado, barrera, semilla, 1)
+            # Se conserva la línea ancla y un margen alrededor (su ancho y algo más).
+            cerca = cv2.dilate(barrera[1:-1, 1:-1], np.ones((9, 9), np.uint8)) > 0
+            cenital = cenital.copy()
+            cenital[(alcanzado == 0) & ~cerca & (etiquetas != elegida)] = 0
+            return cenital
 
         def _arranques(self, cenital, faltan, ya_encontradas):
             if not pares:
@@ -223,6 +284,8 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 borrar = ancho_medio > componentes_m
                 borrar[0] = False  # el fondo
                 cenital[borrar[etiquetas]] = 0
+            if ancla:
+                cenital = self._tapar_detras_del_ancla(cenital)
             if self.margen_m > 0.0:
                 margen = self.margen_m / m_por_px
                 filas = np.arange(cfg.warp_height, dtype=np.float64)
@@ -314,6 +377,9 @@ def main():
     parser.add_argument('--pares', action='store_true',
                         help='arrancar las ventanas en el par de picos separado por un ancho de '
                              'carril más cercano al auto, no en los dos más fuertes')
+    parser.add_argument('--ancla', action='store_true',
+                        help='tapar de negro lo que está más allá de la línea más cercana al '
+                             'auto (prolongada por sus puntas), antes de buscar las líneas')
     parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
                         help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
                              'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
@@ -328,9 +394,10 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
-            or args.componentes > 0.0 or args.paralelas or args.pares):
+            or args.componentes > 0.0 or args.paralelas or args.pares or args.ancla):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
-                               args.tapar_recto, args.componentes, args.paralelas, args.pares)
+                               args.tapar_recto, args.componentes, args.paralelas, args.pares,
+                               args.ancla)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.

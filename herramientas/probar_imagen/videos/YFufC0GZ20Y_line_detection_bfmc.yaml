@@ -3,7 +3,11 @@
 #   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
 #       --componentes 0.03 --paralelas --pares
 #
-# Resultado (exploratorio, sin calibración): 31 % dos líneas, 57 % una, 12 % predicho, 1 % perdido.
+# Resultado (exploratorio, sin calibración), con --ancla: 31 % dos líneas, 58 % una, 5 % predicho,
+# 7 % perdido. Sin --ancla (rama anterior): 31 / 57 / 12 / 1.
+# - --ancla tapa de negro lo que está más allá de la línea más cercana al auto. Al quedar sola,
+#   la curva cerrada se ve completa y casi horizontal: hace falta min_curve_radius_m 0,15 y
+#   min_windows 2 para aceptarla (con 0,30 los perdidos subían a 31 %).
 # - roi_top_fraction 0,25: tapa de negro el piso claro de afuera de la lona, arriba del
 #   cuadro. Sus bordes salían blancos en la máscara y tiraban del ajuste: la curva salía
 #   invertida (cuadro 854). Más arriba (0,35-0,40) también se tapan líneas reales lejanas y
@@ -29,7 +33,8 @@ lane_detection:
     lane_width_m: 0.37
     lane_width_tolerance_m: 0.09
     max_residual_m: 0.05
-    min_curve_radius_m: 0.30
+    min_curve_radius_m: 0.15
+    min_windows: 2
     calib_forward_near_m: 0.08
     calib_forward_far_m: 1.00
     calib_half_width_m: 0.67

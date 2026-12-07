@@ -82,3 +82,12 @@ endereza la punta de la continua cuando una caja la tuerce (108-111).
 cercano al auto, no en los dos más fuertes) y `crosswalk_min_stripes`: el borrado de paso de
 cebra quita las filas que cortan muchas franjas, y con la línea exterior, la del carril de al
 lado y bordes de cajas una fila normal llega a 4 y se borra con la discontinua adentro.
+
+### `--ancla`: tapar lo que está más allá de la línea más cercana
+
+Antes de buscar las líneas, toma como ancla la mancha blanca que llega más abajo en la vista
+cenital (la más cercana al auto; los pedazos a menos de 25 px se juntan en una sola), la
+prolonga recta por sus dos puntas hasta los bordes y pinta de negro todo lo que no se alcanza
+desde el auto sin cruzarla. Así el piso, la lona de otro color y las líneas de otros carriles
+que quedan detrás no se confunden con una línea. Sirve con la línea en cualquier ángulo.
+Contra: si la línea más cercana es la del otro lado del carril, tapa la que falta.
