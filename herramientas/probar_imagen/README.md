@@ -50,6 +50,11 @@ Usa las líneas que pasaron sus chequeos o que solo fallaron el de ancho (`--tap
 línea encontrada). En A2y_jctimyE sube de 30 % a 32 % los cuadros con dos líneas; no ayuda cuando
 la primera pasada ya tomó el borde de una caja como línea.
 
+`--tapar-recto 0.7` arma el borde de lo tapado con el 70 % cercano de la línea, prolongado recto
+hasta el fondo, en vez de con la curva entera: si la línea se dobla lejos hacia una caja, lo tapado
+no la sigue. En A2y_jctimyE sube de 32 % a 35 %. En una curva real puede tapar la línea al fondo:
+revisar en videos con curvas.
+
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).

@@ -85,7 +85,7 @@ def armar_tracker(v: dict) -> LaneTracker:
 
 
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
-                guiado: bool = False):
+                guiado: bool = False, parte_recta: float = 0.0):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -99,12 +99,28 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
       línea reciente no tapa nada, para no quedar enganchado a un error.
     - Guiado (con `guiado`): si solo una línea es válida, la otra debería estar a
       `lane_width_m`; se tapa lo que quede más allá de esa posición más el margen.
+    - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
+      prolongada recta hasta el fondo, en vez de la curva entera.
     """
     base = type(detector)
 
     class DetectorFiltrado(base):
         previas = (None, None)
         margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
+
+        def _borde(self, coef, filas):
+            """Columna de la línea en cada fila, para tapar a partir de ella.
+
+            Con `parte_recta` > 0, solo se usa esa fracción cercana de la línea (la de abajo
+            de la vista, la más confiable) y se la prolonga recta hasta el fondo: si la línea
+            se curva lejos hacia una caja, lo tapado no la sigue.
+            """
+            if parte_recta <= 0.0:
+                return np.polyval(coef, filas)[:, None]
+            alto = len(filas)
+            cerca = np.linspace(alto * (1.0 - parte_recta), alto - 1, 20)
+            recta = np.polyfit(cerca, np.polyval(coef, cerca), 1)
+            return np.polyval(recta, filas)[:, None]
 
         def _vista_cenital(self, mascara, ancho, alto):
             cenital = super()._vista_cenital(mascara, ancho, alto)
@@ -123,20 +139,20 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 columnas = np.arange(cfg.warp_width)[None, :]
                 izquierda, derecha = self.previas
                 if izquierda is not None:
-                    x = np.polyval(izquierda, filas)[:, None]
+                    x = self._borde(izquierda, filas)
                     cenital[columnas < x - margen] = 0
                 if derecha is not None:
-                    x = np.polyval(derecha, filas)[:, None]
+                    x = self._borde(derecha, filas)
                     cenital[columnas > x + margen] = 0
                 if guiado:
                     # Con una sola línea previa, la otra debería estar a un ancho de carril:
                     # se tapa lo que quede más afuera de esa posición (paredes, cajas).
                     carril = cfg.lane_width_m / m_por_px
                     if izquierda is not None and derecha is None:
-                        x = np.polyval(izquierda, filas)[:, None] + carril
+                        x = self._borde(izquierda, filas) + carril
                         cenital[columnas > x + margen] = 0
                     if derecha is not None and izquierda is None:
-                        x = np.polyval(derecha, filas)[:, None] - carril
+                        x = self._borde(derecha, filas) - carril
                         cenital[columnas < x - margen] = 0
             return cenital
 
@@ -199,6 +215,9 @@ def main():
     parser.add_argument('--tapar-todas', action='store_true',
                         help='con --tapar-lineas: usar cualquier línea encontrada, aunque haya '
                              'fallado sus chequeos')
+    parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
+                        help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
+                             'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
     parser.add_argument('--guiado', action='store_true',
                         help='con --tapar: con una sola línea válida, tapar también más allá '
                              'de donde debería estar la otra (a lane_width_m)')
@@ -210,7 +229,8 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0:
-        detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado)
+        detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
+                               args.tapar_recto)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.

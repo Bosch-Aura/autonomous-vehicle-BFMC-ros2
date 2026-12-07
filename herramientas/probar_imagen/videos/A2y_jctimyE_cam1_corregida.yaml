@@ -1,7 +1,7 @@
 # Geometría de la cámara de A2y_jctimyE_cam1_corregida.mp4 (Carolo, auto 1:10, 368x236).
 # Pisa solo estos valores del params.yaml de bfmc_lane_detection:
 #   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam1_corregida.yaml \
-#       --tapar 0.08 --guiado --tapar-lineas 0.03
+#       --tapar 0.08 --guiado --tapar-lineas 0.03 --tapar-recto 0.7
 #
 # No hay calibración de esta cámara: los valores salen de mirar cuadros y de ajustar.
 # - Lente: ~90° de campo horizontal -> fx = fy ~ 184 px (supuesto).
