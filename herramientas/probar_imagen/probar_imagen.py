@@ -123,7 +123,7 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 guiado: bool = False, parte_recta: float = 0.0,
                 componentes_m: float = 0.0, paralelas: bool = False, pares: bool = False,
                 ancla: bool = False, un_trazo: bool = False, tramo_corto: float = 0.35,
-                sin_bordes: float = 0.0):
+                sin_bordes: float = 0.0, cerca_manda: bool = False):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -164,6 +164,7 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
         margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
 
         def _buscar_lineas(self, cenital, trazas=None, previas=(None, None)):
+            self._cenital = cenital
             if un_trazo:
                 self._etiquetas = cv2.connectedComponents(cenital, connectivity=8)[1]
             if ancla and getattr(self, 'lado_ancla', None) is not None:
@@ -240,6 +241,28 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             cerca = np.abs(xs - np.polyval(linea.coef, ys)) <= cfg.window_margin_px
             nueva = self._ajustar_pixeles(ys[cerca], xs[cerca], cenital.shape[0])
             return linea if nueva is None else nueva
+
+        def _validar(self, izquierda, derecha):
+            izq_ok, der_ok, fallos, descartada = super()._validar(izquierda, derecha)
+            cenital = getattr(self, '_cenital', None) if cerca_manda else None
+            if descartada and cenital is not None and izquierda is not None \
+                    and derecha is not None and self._fallo_de_linea(izquierda) is None \
+                    and self._fallo_de_linea(derecha) is None:
+                # No están a un ancho de carril: queda la que tiene más píxeles cerca del auto
+                # (tercio de abajo), donde se mide. La que solo se ve lejos llega a la fila de
+                # medición extrapolada (cuadros 1360-1376 de YFufC0GZ20Y: el rumbo salía con
+                # el signo al revés). El residuo castigaba a la curva cerrada cercana.
+                alto = cenital.shape[0]
+                ys, xs = np.nonzero(cenital[int(alto * 2 / 3):])
+                ys = ys + int(alto * 2 / 3)
+                margen = self.config.window_margin_px
+                cerca = [int((np.abs(xs - np.polyval(l.coef, ys)) < margen).sum())
+                         for l in (izquierda, derecha)]
+                if cerca[0] > cerca[1]:
+                    izq_ok, der_ok, descartada = izquierda, None, 'right'
+                elif cerca[1] > cerca[0]:
+                    izq_ok, der_ok, descartada = None, derecha, 'left'
+            return izq_ok, der_ok, fallos, descartada
 
         def _lado_por_continuidad(self, izquierda, derecha, centro_previo_m):
             lado = getattr(self, 'lado_ancla', None) if ancla else None
@@ -431,7 +454,19 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 ancho_medio = datos[:, cv2.CC_STAT_AREA] / alto * m_por_px
                 borrar = ancho_medio > componentes_m
                 borrar[0] = False  # el fondo
-                cenital[borrar[etiquetas]] = 0
+                limite_px = componentes_m / m_por_px
+                for k in np.nonzero(borrar)[0]:
+                    # De una mancha ancha se borran solo las filas donde es ancha: una caja o
+                    # una línea de pare se van enteras, pero de una curva cerrada que se pone
+                    # horizontal (cuadro 820 de YFufC0GZ20Y) queda el tramo empinado, el que
+                    # el modelo x(y) puede seguir. Lo que queda se conserva si tiene alto.
+                    ys, xs = np.nonzero(etiquetas == k)
+                    por_fila = np.bincount(ys - ys.min())
+                    angosta = por_fila[ys - ys.min()] <= limite_px
+                    cenital[ys[~angosta], xs[~angosta]] = 0
+                    if angosta.any() and np.ptp(ys[angosta]) * cfg.view_length_m \
+                            / cfg.warp_height < 0.08:
+                        cenital[ys[angosta], xs[angosta]] = 0
             if ancla:
                 cenital = self._tapar_detras_del_ancla(cenital)
             if self.margen_m > 0.0:
@@ -485,10 +520,18 @@ def solo_validas(analisis):
     línea como derecha (cuadro 1250 de YFufC0GZ20Y).
     """
     r = analisis.resultado
+
+    def usada(linea, valida, ajuste):
+        # La que se usó para medir: con --paralelas puede ser el ajuste propio y no el
+        # compartido que guarda el análisis.
+        if not valida or linea is None:
+            return None
+        return linea._replace(coef=np.asarray(ajuste)) if ajuste else linea
+
     return dataclasses.replace(
         analisis,
-        izquierda=analisis.izquierda if r.left_valid else None,
-        derecha=analisis.derecha if r.right_valid else None)
+        izquierda=usada(analisis.izquierda, r.left_valid, r.left_fit),
+        derecha=usada(analisis.derecha, r.right_valid, r.right_fit))
 
 
 def dibujar_cenital_con_descartadas(detector, analisis, modo, filtrado):
@@ -558,6 +601,9 @@ def main():
     parser.add_argument('--sin-bordes', type=float, default=0.0, metavar='F',
                         help='borrar de la máscara las manchas con lado claro (bordes de lona, '
                              'no líneas pintadas) si la fracción supera F (0,25)')
+    parser.add_argument('--cerca-manda', action='store_true',
+                        help='si las dos líneas no están a un ancho de carril, quedarse con la '
+                             'que tiene más píxeles cerca del auto (no la de menor residuo)')
     parser.add_argument('--un-trazo', action='store_true',
                         help='ajustar cada línea con su trazo principal y los que siguen su '
                              'forma, no con todo lo que juntan las ventanas')
@@ -578,10 +624,11 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
-            or args.componentes > 0.0 or args.paralelas or args.pares or args.ancla or args.un_trazo or args.sin_bordes > 0.0):
+            or args.componentes > 0.0 or args.paralelas or args.pares or args.ancla or args.un_trazo or args.sin_bordes > 0.0 or args.cerca_manda):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
                                args.tapar_recto, args.componentes, args.paralelas, args.pares,
-                               args.ancla, args.un_trazo, sin_bordes=args.sin_bordes)
+                               args.ancla, args.un_trazo, sin_bordes=args.sin_bordes,
+                               cerca_manda=args.cerca_manda)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.

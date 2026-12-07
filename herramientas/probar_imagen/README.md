@@ -104,6 +104,20 @@ un borde tiene de un lado algo tan claro como él. Para cada mancha de la másca
 anillo de 2 a 4 px alrededor y la fracción con brillo por encima de la mitad del contraste:
 líneas 0,00-0,11, bordes 0,38-0,58 en YFufC0GZ20Y. Se borra la mancha si supera F (0,25).
 
+### `--cerca-manda`: si no son pareja, queda la de cerca
+
+Cuando las dos líneas no están a un ancho de carril, el paquete se queda con la de menor
+residuo. Una curva cerrada cerca del auto ajusta peor que un trazo recto lejano, y la lejana
+llega a la fila de medición extrapolada: el rumbo salía con el signo al revés (cuadros
+1360-1376 de YFufC0GZ20Y). Con este flag queda la que tiene más píxeles en el tercio de abajo
+de la vista cenital, donde se mide.
+
+### `--componentes`: manchas anchas por fila
+
+Una mancha más ancha que el límite (caja, línea de pare) se borra solo en las filas donde es
+ancha, y lo que queda se conserva si mide al menos 8 cm de alto. Antes se medía el ancho como
+área / alto y una curva cerrada que se pone horizontal se borraba entera (cuadro 820).
+
 ### `--un-trazo` (experimental, no recomendado)
 
 Ajusta cada línea con su mancha más grande y las que siguen su forma. Con bordes de lona en la

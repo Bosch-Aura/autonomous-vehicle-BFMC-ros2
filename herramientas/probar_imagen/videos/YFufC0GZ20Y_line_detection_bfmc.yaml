@@ -1,9 +1,9 @@
 # Geometría de "YFufC0GZ20Y_Line detection BFMC.mp4" (pista tipo BFMC sobre lona negra).
 # El video es una grabación de pantalla: la cámara está en el panel "Main Camera" (recorte).
 #   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
-#       --componentes 0.03 --paralelas --pares --ancla --sin-bordes 0.25 --velocidad 0
+#       --componentes 0.03 --paralelas --pares --ancla --sin-bordes 0.25 --cerca-manda --velocidad 0
 #
-# Resultado (exploratorio, sin calibración): 32 % dos líneas, 65 % una, 3 % predicho, 0 perdido.
+# Resultado (exploratorio, sin calibración): 32 % dos líneas, 67 % una, 1 % predicho, 0 perdido.
 # Antes de --sin-bordes: 32 / 56 / 5 / 7. Sin --ancla (rama anterior): 31 / 57 / 12 / 1.
 # - --sin-bordes 0,25: el umbral adaptativo marcaba blanco el borde entre la franja oscura y la
 #   lona gris (1370-1600) y la mancha gris de 1652-1766. Mezclado con la línea, doblaba el
