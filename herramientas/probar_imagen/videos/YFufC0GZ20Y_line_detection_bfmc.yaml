@@ -3,7 +3,11 @@
 #   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
 #       --componentes 0.03 --paralelas --pares
 #
-# Resultado (exploratorio, sin calibración): 27 % dos líneas, 63 % una, 9 % predicho, 0 perdido.
+# Resultado (exploratorio, sin calibración): 31 % dos líneas, 57 % una, 12 % predicho, 1 % perdido.
+# - roi_top_fraction 0,25: tapa de negro el piso claro de afuera de la lona, arriba del
+#   cuadro. Sus bordes salían blancos en la máscara y tiraban del ajuste: la curva salía
+#   invertida (cuadro 854). Más arriba (0,35-0,40) también se tapan líneas reales lejanas y
+#   los perdidos suben a 9-13 %.
 # - Trapecio desde 0,08 m (el borde de abajo queda por debajo de la imagen) hasta 1,0 m, con
 #   ±0,67 m: el borde de arriba ocupa todo el ancho. Antes (0,20-1,20 m, ±0,60 m) daba 15 %.
 #   Con la vista hasta 1,2 m la línea de las curvas cerradas queda más acostada y las
@@ -30,7 +34,7 @@ lane_detection:
     calib_forward_far_m: 1.00
     calib_half_width_m: 0.67
     crosswalk_min_stripes: 7
-    roi_top_fraction: 0.20
+    roi_top_fraction: 0.25
 
 probar_imagen:
   # Panel "Main Camera" de la grabación (x0, y0, x1, y1 en fracciones del cuadro de 848x480).
