@@ -17,6 +17,9 @@
 # - Altura 0,28 m, pitch 16° y ±0,45 m de ancho: búsqueda en grilla (cx, pitch, altura,
 #   ancho) por cuadros con dos líneas en el inicio, las cajas y la curva. Con más de ±0,5 m
 #   entra la línea exterior de la pista y el detector la toma en lugar de la discontinua.
+# - Trapecio dentro de la imagen: desde 0,52 m y ±0,37 m las cuatro esquinas caen dentro del
+#   cuadro (con 0,45 m y ±0,45 m la de abajo a la izquierda quedaba en x = -42 px, fuera).
+#   El resultado no cambia (100 % con dos líneas).
 # - max_residual_m 0,03: a esta resolución la línea sale escalonada en la vista cenital (al
 #   fondo un píxel son varios cm) y con 0,02 m se descartaba la línea derecha bien puesta.
 # - Detector l_adaptativo: el video es B/N y la saturación es ruido; hsv_ventanas descarta las
@@ -34,9 +37,9 @@ lane_detection:
     # líneas; con ±0,09 m, 98 %.
     lane_width_tolerance_m: 0.09
     max_residual_m: 0.03
-    calib_forward_near_m: 0.45
+    calib_forward_near_m: 0.52
     calib_forward_far_m: 1.40
-    calib_half_width_m: 0.45
+    calib_half_width_m: 0.37
     roi_top_fraction: 0.30
 
 # Solo para probar_imagen.py: el capó del auto, tapado de negro antes de detectar (fracciones
