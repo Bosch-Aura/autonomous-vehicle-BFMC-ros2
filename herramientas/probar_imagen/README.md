@@ -55,6 +55,12 @@ hasta el fondo, en vez de con la curva entera: si la línea se dobla lejos hacia
 no la sigue. En A2y_jctimyE sube de 32 % a 35 %. En una curva real puede tapar la línea al fondo:
 revisar en videos con curvas.
 
+**Resolución baja: revisar `morph_kernel_px`.** El detector hace una apertura morfológica que
+borra lo que mida menos de `morph_kernel_px` píxeles. En un video de baja resolución la línea
+puede medir 1-2 px y desaparecer entera, mientras los bordes de objetos más gruesos sobreviven.
+En A2y_jctimyE (368x236), pasar de 3 a 1 y reajustar la geometría llevó de 35 % a 98 % los
+cuadros con dos líneas, sin los filtros de arriba.
+
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).
