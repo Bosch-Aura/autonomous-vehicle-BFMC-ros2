@@ -1,6 +1,7 @@
 # Geometría de la cámara de A2y_jctimyE_cam1_corregida.mp4 (Carolo, auto 1:10, 368x236).
 # Pisa solo estos valores del params.yaml de bfmc_lane_detection:
-#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam1_corregida.yaml
+#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam1_corregida.yaml \
+#       --tapar 0.08 --guiado
 #
 # No hay calibración de esta cámara: los valores salen de mirar cuadros y de ajustar.
 # - Lente: ~90° de campo horizontal -> fx = fy ~ 184 px (supuesto).
@@ -22,6 +23,10 @@ lane_detection:
     calib_pitch_deg: 18.0
     calib_roll_deg: 0.0
     lane_width_m: 0.40
+    # La escala de esta cámara es aproximada (el carril mide 0,35 m cerca y 0,41 m lejos):
+    # con ±0,05 m se descartaban líneas bien encontradas junto a las cajas. Con ±0,09 m el
+    # tramo de las cajas pasa de 10/160 a 40/160 cuadros con dos líneas, revisados a ojo.
+    lane_width_tolerance_m: 0.09
     calib_forward_near_m: 0.45
     calib_forward_far_m: 1.40
     calib_half_width_m: 0.90
