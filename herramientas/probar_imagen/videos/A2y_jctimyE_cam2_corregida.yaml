@@ -1,0 +1,32 @@
+# Geometría de la cámara de A2y_jctimyE_cam2_corregida.mp4 (Carolo, la otra cámara de la
+# misma carrera que cam1, 376x236). El auto va por el carril de la IZQUIERDA: la continua
+# queda a la izquierda y la discontinua a la derecha.
+#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam2_corregida.yaml \
+#       --componentes 0.03 --paralelas --pares
+#
+# Parte de los valores de cam1 (misma pista, mismo tipo de lente y de video). Cambia:
+# - cx 245, cerca del punto de fuga (x ~ 265): esta cámara apunta hacia la derecha.
+# - Altura 0,24 m y pitch 16°: búsqueda en grilla (cx 245/260/275, pitch 13/16/19, altura
+#   0,24/0,28/0,32). Con ±0,90 m y cx mayor, la esquina lejana derecha sale de la imagen.
+# - El capó y el soporte de la cámara están abajo a la derecha.
+# Resultado: 98 % de cuadros con dos líneas; 262-267 quedan con una sola porque en la curva
+# hay un hueco de la discontinua (pocas ventanas) y el tracker sigue con la continua.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    morph_kernel_px: 1
+    camera_intrinsics: [184.0, 184.0, 245.0, 118.0, 376.0, 236.0]
+    calib_height_m: 0.24
+    calib_pitch_deg: 16.0
+    calib_roll_deg: 0.0
+    lane_width_m: 0.40
+    lane_width_tolerance_m: 0.09
+    max_residual_m: 0.03
+    calib_forward_near_m: 0.20
+    calib_forward_far_m: 1.40
+    calib_half_width_m: 0.90
+    crosswalk_min_stripes: 7
+    roi_top_fraction: 0.30
+
+probar_imagen:
+  capo: [[0.53, 1.0], [0.55, 0.60], [0.64, 0.58], [1.0, 0.64], [1.0, 1.0]]
