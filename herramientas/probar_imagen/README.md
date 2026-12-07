@@ -91,5 +91,7 @@ prolonga recta por sus dos puntas hasta los bordes y pinta de negro todo lo que 
 desde el auto sin cruzarla. Así el piso, la lona de otro color y las líneas de otros carriles
 que quedan detrás no se confunden con una línea. Sirve con la línea en cualquier ángulo.
 Además, el lado de la zona del auto dice si el ancla es la línea izquierda o la derecha:
-cuando queda una sola línea y es el ancla, ese lado manda sobre la continuidad.
+cuando queda una sola línea y es el ancla, ese lado manda sobre la continuidad. Y una línea
+previa que toca el ancla en algún tramo pero no sigue su forma se descarta, para no arrastrar
+una forma vieja con la búsqueda cerca de la previa.
 Contra: si la línea más cercana es la del otro lado del carril, tapa la que falta.

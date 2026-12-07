@@ -3,7 +3,7 @@
 #   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
 #       --componentes 0.03 --paralelas --pares
 #
-# Resultado (exploratorio, sin calibración), con --ancla: 31 % dos líneas, 58 % una, 5 % predicho,
+# Resultado (exploratorio, sin calibración), con --ancla: 32 % dos líneas, 56 % una, 5 % predicho,
 # 7 % perdido. Sin --ancla (rama anterior): 31 / 57 / 12 / 1.
 # - --ancla tapa de negro lo que está más allá de la línea más cercana al auto. Al quedar sola,
 #   la curva cerrada se ve completa y casi horizontal: hace falta min_curve_radius_m 0,15 y

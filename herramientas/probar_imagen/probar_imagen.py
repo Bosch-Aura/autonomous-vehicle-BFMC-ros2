@@ -128,6 +128,20 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
         margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
 
         def _buscar_lineas(self, cenital, trazas=None, previas=(None, None)):
+            if ancla and getattr(self, 'lado_ancla', None) is not None:
+                # Una línea previa que toca el ancla de este cuadro en algún tramo pero no
+                # sigue su forma es vieja: la búsqueda cerca de ella agarraría parte del
+                # ancla con la forma equivocada. Se busca ese lado de cero.
+                curva = self.curva_ancla
+                margen = self.config.window_margin_px
+                nuevas = []
+                for previa in previas:
+                    if previa is not None:
+                        d = np.abs(np.polyval(previa, curva[:, 1]) - curva[:, 0])
+                        if d.min() < margen and np.median(d) > 0.5 * margen:
+                            previa = None
+                    nuevas.append(previa)
+                previas = tuple(nuevas)
             (izq, m_izq), (der, m_der) = super()._buscar_lineas(cenital, trazas, previas)
             if paralelas and izq is not None and der is not None:
                 izq, der = self._ajuste_paralelo(cenital, izq, der)
@@ -187,6 +201,7 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 puntas.append(base + signo * largo * np.array([dx, dy]) / norma)
             linea = np.vstack([puntas[0], curva, puntas[1]]).astype(np.int32)
             self.ultima_ancla = linea
+            self.curva_ancla = curva
             barrera = np.zeros((alto + 2, ancho + 2), np.uint8)
             cv2.polylines(barrera[1:-1, 1:-1], [linea], False, 1, 3)
             semilla = (ancho // 2, alto - 1)
