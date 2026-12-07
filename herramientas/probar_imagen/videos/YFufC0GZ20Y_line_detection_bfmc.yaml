@@ -3,7 +3,11 @@
 #   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
 #       --componentes 0.03 --paralelas --pares
 #
-# Resultado (exploratorio, sin calibración): 15 % dos líneas, 75 % una, 10 % predicho.
+# Resultado (exploratorio, sin calibración): 27 % dos líneas, 63 % una, 9 % predicho, 0 perdido.
+# - Trapecio desde 0,08 m (el borde de abajo queda por debajo de la imagen) hasta 1,0 m, con
+#   ±0,67 m: el borde de arriba ocupa todo el ancho. Antes (0,20-1,20 m, ±0,60 m) daba 15 %.
+#   Con la vista hasta 1,2 m la línea de las curvas cerradas queda más acostada y las
+#   ventanas la pierden ("pocas ventanas").
 # - En las rectas anda: las dos líneas bien puestas.
 # - En las curvas cerradas falla: la línea queda casi horizontal en la vista cenital y el
 #   modelo x = a y² + b y + c no la puede representar (sale una "C" o se descarta por residuo
@@ -22,9 +26,9 @@ lane_detection:
     lane_width_tolerance_m: 0.09
     max_residual_m: 0.05
     min_curve_radius_m: 0.30
-    calib_forward_near_m: 0.20
-    calib_forward_far_m: 1.20
-    calib_half_width_m: 0.60
+    calib_forward_near_m: 0.08
+    calib_forward_far_m: 1.00
+    calib_half_width_m: 0.67
     crosswalk_min_stripes: 7
     roi_top_fraction: 0.20
 
