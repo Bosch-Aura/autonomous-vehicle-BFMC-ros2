@@ -14,6 +14,7 @@ Además escribe `carril.csv` con el LaneState de cada cuadro.
 """
 import argparse
 import csv
+import dataclasses
 import math
 import os
 from pathlib import Path
@@ -373,6 +374,36 @@ def lineas_vistas(analisis, todas: bool):
     return tuple(salida)
 
 
+def solo_validas(analisis):
+    """El análisis sin las líneas que no pasaron los chequeos, para dibujarlo.
+
+    El dibujo del paquete pinta toda línea encontrada con el color de su lado, también la
+    que se descartó: cuando las dos búsquedas caen sobre la misma línea y el chequeo de
+    ancho descarta una, la azul descartada tapa a la verde válida y parece que se tomó la
+    línea como derecha (cuadro 1250 de YFufC0GZ20Y).
+    """
+    r = analisis.resultado
+    return dataclasses.replace(
+        analisis,
+        izquierda=analisis.izquierda if r.left_valid else None,
+        derecha=analisis.derecha if r.right_valid else None)
+
+
+def dibujar_cenital_con_descartadas(detector, analisis, modo, filtrado):
+    """La vista cenital con las líneas válidas en su color y las descartadas en gris."""
+    imagen = dibujar_cenital(detector, solo_validas(analisis), modo, filtrado)
+    r = analisis.resultado
+    alto = imagen.shape[0]
+    ys = np.arange(alto, dtype=np.float64)
+    for linea, valida in ((analisis.izquierda, r.left_valid),
+                          (analisis.derecha, r.right_valid)):
+        if linea is not None and not valida:
+            xs = np.clip(np.polyval(linea.coef, ys), -10000, 10000)
+            puntos = np.stack([xs, ys], axis=1).astype(np.int32).reshape(-1, 1, 2)
+            cv2.polylines(imagen, [puntos], False, (110, 110, 110), 1, cv2.LINE_AA)
+    return imagen
+
+
 def lado_a_lado(camara, cenital):
     alto = camara.shape[0]
     cenital = cv2.resize(cenital, (int(cenital.shape[1] * alto / cenital.shape[0]), alto))
@@ -512,8 +543,10 @@ def main():
             cuenta[modo] += 1
 
             imagen = lado_a_lado(
-                dibujar_camara(detector, bgr, analisis, modo, carril if filtrado else None),
-                dibujar_cenital(detector, analisis, modo, carril if filtrado else None))
+                dibujar_camara(detector, bgr, solo_validas(analisis), modo,
+                               carril if filtrado else None),
+                dibujar_cenital_con_descartadas(detector, analisis, modo,
+                                                carril if filtrado else None))
             # Compresión 1: PNG sin pérdida, mucho más rápido que el default (3).
             cv2.imwrite(str(salida / ('cuadro_%06d.png' % indice)), imagen,
                         [cv2.IMWRITE_PNG_COMPRESSION, 1])
