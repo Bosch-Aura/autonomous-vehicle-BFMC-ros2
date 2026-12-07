@@ -133,7 +133,18 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 izq, der = self._ajuste_paralelo(cenital, izq, der)
             return (izq, m_izq), (der, m_der)
 
+        def _lado_por_continuidad(self, izquierda, derecha, centro_previo_m):
+            lado = getattr(self, 'lado_ancla', None) if ancla else None
+            if lado is not None and (izquierda is None) != (derecha is None):
+                linea = izquierda if izquierda is not None else derecha
+                deseado, px, py = lado
+                # Solo si la línea que quedó es el ancla.
+                if abs(np.polyval(linea.coef, py) - px) < self.config.window_margin_px:
+                    return ('izq' if izquierda is not None else 'der') != deseado
+            return super()._lado_por_continuidad(izquierda, derecha, centro_previo_m)
+
         def _tapar_detras_del_ancla(self, cenital):
+            self.lado_ancla = None
             cfg = self.config
             alto, ancho = cenital.shape
             # Las manchas se agrupan engrosadas: una línea cortada en pedazos (por el capó
@@ -175,13 +186,32 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 base = np.array([np.polyval(fx, extremo), np.polyval(fy, extremo)])
                 puntas.append(base + signo * largo * np.array([dx, dy]) / norma)
             linea = np.vstack([puntas[0], curva, puntas[1]]).astype(np.int32)
+            self.ultima_ancla = linea
             barrera = np.zeros((alto + 2, ancho + 2), np.uint8)
             cv2.polylines(barrera[1:-1, 1:-1], [linea], False, 1, 3)
             semilla = (ancho // 2, alto - 1)
             if barrera[semilla[1] + 1, semilla[0] + 1]:
                 return cenital
             alcanzado = np.zeros((alto, ancho), np.uint8)
-            cv2.floodFill(alcanzado, barrera, semilla, 1)
+            cv2.floodFill(alcanzado, barrera.copy(), semilla, 1)   # floodFill escribe la máscara
+            # Lado del ancla: si la zona del auto queda a su derecha, es la línea izquierda.
+            fondo = int(np.argmax(curva[:, 1]))
+            px, py = curva[fondo]
+            tx, ty = curva[min(fondo + 1, len(curva) - 1)] - curva[max(fondo - 1, 0)]
+            norma = math.hypot(tx, ty) or 1.0
+            nx, ny = -ty / norma, tx / norma       # normal a la línea
+            if nx < 0:
+                nx, ny = -nx, -ny                   # que apunte hacia la derecha
+            def alcanza(signo):
+                for d in range(6, 40, 3):
+                    qx, qy = int(px + signo * d * nx), int(py + signo * d * ny)
+                    if 0 <= qx < ancho and 0 <= qy < alto and not barrera[qy + 1, qx + 1]:
+                        return bool(alcanzado[qy, qx])
+                return False
+            derecha_libre, izquierda_libre = alcanza(1.0), alcanza(-1.0)
+            self.lado_ancla = None
+            if derecha_libre != izquierda_libre:
+                self.lado_ancla = ('izq' if derecha_libre else 'der', float(px), float(py))
             # Se conserva la línea ancla y un margen alrededor (su ancho y algo más).
             cerca = cv2.dilate(barrera[1:-1, 1:-1], np.ones((9, 9), np.uint8)) > 0
             cenital = cenital.copy()

@@ -90,4 +90,6 @@ cenital (la más cercana al auto; los pedazos a menos de 25 px se juntan en una 
 prolonga recta por sus dos puntas hasta los bordes y pinta de negro todo lo que no se alcanza
 desde el auto sin cruzarla. Así el piso, la lona de otro color y las líneas de otros carriles
 que quedan detrás no se confunden con una línea. Sirve con la línea en cualquier ángulo.
+Además, el lado de la zona del auto dice si el ancla es la línea izquierda o la derecha:
+cuando queda una sola línea y es el ancla, ese lado manda sobre la continuidad.
 Contra: si la línea más cercana es la del otro lado del carril, tapa la que falta.
