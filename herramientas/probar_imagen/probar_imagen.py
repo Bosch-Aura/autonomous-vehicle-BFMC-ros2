@@ -104,6 +104,7 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
 
     class DetectorFiltrado(base):
         previas = (None, None)
+        margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
 
         def _vista_cenital(self, mascara, ancho, alto):
             cenital = super()._vista_cenital(mascara, ancho, alto)
@@ -116,8 +117,8 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 anchos = cv2.morphologyEx(cenital, cv2.MORPH_OPEN,
                                           np.ones((1, nucleo), dtype=np.uint8))
                 cenital = cv2.subtract(cenital, anchos)
-            if margen_tapar_m > 0.0:
-                margen = margen_tapar_m / m_por_px
+            if self.margen_m > 0.0:
+                margen = self.margen_m / m_por_px
                 filas = np.arange(cfg.warp_height, dtype=np.float64)
                 columnas = np.arange(cfg.warp_width)[None, :]
                 izquierda, derecha = self.previas
@@ -140,6 +141,22 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             return cenital
 
     return DetectorFiltrado(detector.config)
+
+
+def lineas_vistas(analisis, todas: bool):
+    """Los polinomios (izquierdo, derecho) de las líneas vistas en el cuadro, o None.
+
+    Con `todas`, cualquier línea encontrada; si no, solo las que pasaron sus chequeos o
+    fallaron únicamente el de ancho de carril (ese chequeo descarta una de las dos aunque
+    esté bien puesta, como en el cuadro 167).
+    """
+    r = analisis.resultado
+    solo_ancho = (r.failed_checks or '') == 'ancho de carril'
+    salida = []
+    for linea, valida in ((analisis.izquierda, r.left_valid), (analisis.derecha, r.right_valid)):
+        usar = linea is not None and (todas or valida or solo_ancho)
+        salida.append(np.asarray(linea.coef) if usar else None)
+    return tuple(salida)
 
 
 def lado_a_lado(camara, cenital):
@@ -176,6 +193,12 @@ def main():
     parser.add_argument('--filtro-ancho', type=float, default=0.0, metavar='M',
                         help='[m] borrar manchas blancas más anchas que esto en la vista '
                              'cenital (cajas, barandas); 0 = apagado, como el nodo. Ej.: 0.06')
+    parser.add_argument('--tapar-lineas', type=float, default=0.0, metavar='M',
+                        help='[m] dos pasadas: con las líneas vistas en el mismo cuadro, tapar '
+                             'lo que quede más allá de ellas (a más de M) y detectar de nuevo')
+    parser.add_argument('--tapar-todas', action='store_true',
+                        help='con --tapar-lineas: usar cualquier línea encontrada, aunque haya '
+                             'fallado sus chequeos')
     parser.add_argument('--guiado', action='store_true',
                         help='con --tapar: con una sola línea válida, tapar también más allá '
                              'de donde debería estar la otra (a lane_width_m)')
@@ -186,7 +209,7 @@ def main():
 
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
-    if args.filtro_ancho > 0.0 or args.tapar > 0.0:
+    if args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0:
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
@@ -232,8 +255,19 @@ def main():
 
             # El mismo flujo que lane_detection_node._on_image, con el tiempo del video.
             previas = tracker.previas(ahora)
+            centro = tracker.centro_previo(ahora)
             detector.previas = previas  # para --tapar; el detector del paquete lo ignora
-            analisis = detector.analizar(bgr, previas, tracker.centro_previo(ahora))
+            analisis = detector.analizar(bgr, previas, centro)
+            if args.tapar_lineas > 0.0:
+                # Segunda pasada: con las líneas que se ven en ESTE cuadro, tapar lo que quede
+                # a la izquierda de la izquierda y a la derecha de la derecha, y detectar de
+                # nuevo. Solo esta pasada llega al tracker y al Kalman.
+                vistas = lineas_vistas(analisis, args.tapar_todas)
+                if any(v is not None for v in vistas):
+                    detector.previas, margen = vistas, detector.margen_m
+                    detector.margen_m = args.tapar_lineas
+                    analisis = detector.analizar(bgr, previas, centro)
+                    detector.margen_m = margen
             carril = tracker.update(analisis.resultado, ahora, args.velocidad, args.giro)
             modo = NOMBRES_DE_MODO[carril.mode]
             cuenta[modo] += 1

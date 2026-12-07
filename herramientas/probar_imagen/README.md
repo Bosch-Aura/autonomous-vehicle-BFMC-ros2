@@ -44,6 +44,12 @@ del detector elegido
 (`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE, `--filtro-ancho` solo no alcanza (los
 bordes de las cajas son finos como una línea); `--tapar 0.08 --guiado` sí deja de seguir las cajas.
 
+`--tapar-lineas 0.03` hace dos pasadas en el mismo cuadro: detecta, tapa lo que quede a la
+izquierda de la línea izquierda y a la derecha de la derecha (a más de 3 cm), y detecta de nuevo.
+Usa las líneas que pasaron sus chequeos o que solo fallaron el de ancho (`--tapar-todas`: cualquier
+línea encontrada). En A2y_jctimyE sube de 30 % a 32 % los cuadros con dos líneas; no ayuda cuando
+la primera pasada ya tomó el borde de una caja como línea.
+
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).
