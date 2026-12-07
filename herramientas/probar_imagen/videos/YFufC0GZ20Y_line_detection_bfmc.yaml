@@ -1,0 +1,35 @@
+# Geometría de "YFufC0GZ20Y_Line detection BFMC.mp4" (pista tipo BFMC sobre lona negra).
+# El video es una grabación de pantalla: la cámara está en el panel "Main Camera" (recorte).
+#   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml \
+#       --componentes 0.03 --paralelas --pares
+#
+# Resultado (exploratorio, sin calibración): 15 % dos líneas, 75 % una, 10 % predicho.
+# - En las rectas anda: las dos líneas bien puestas.
+# - En las curvas cerradas falla: la línea queda casi horizontal en la vista cenital y el
+#   modelo x = a y² + b y + c no la puede representar (sale una "C" o se descarta por residuo
+#   o ancho de carril). Además la cámara va baja y la geometría es adivinada.
+# - Pitch 28°, altura 0,16 m: grilla (pitch 16/22/28, altura 0,10/0,16/0,22). Las líneas son
+#   gruesas (~2,5 cm) y la pista muy curva: residuo 0,05 m y radio mínimo 0,30 m.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    morph_kernel_px: 1
+    camera_intrinsics: [213.0, 213.0, 149.0, 113.0, 298.0, 226.0]
+    calib_height_m: 0.16
+    calib_pitch_deg: 28.0
+    calib_roll_deg: 0.0
+    lane_width_m: 0.37
+    lane_width_tolerance_m: 0.09
+    max_residual_m: 0.05
+    min_curve_radius_m: 0.30
+    calib_forward_near_m: 0.20
+    calib_forward_far_m: 1.20
+    calib_half_width_m: 0.60
+    crosswalk_min_stripes: 7
+    roi_top_fraction: 0.20
+
+probar_imagen:
+  # Panel "Main Camera" de la grabación (x0, y0, x1, y1 en fracciones del cuadro de 848x480).
+  recorte: [0.2594, 0.025, 0.6108, 0.4958]
+  # Pieza roja y tabla del auto, abajo al centro.
+  capo: [[0.15, 1.0], [0.17, 0.90], [0.85, 0.90], [0.87, 1.0]]

@@ -336,6 +336,9 @@ def main():
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
     ancho, alto = (int(x) for x in valores['camera_intrinsics'][4:6])
     capo = mascara_capo(extras.get('capo'), ancho, alto)
+    # Recorte [x0, y0, x1, y1] en fracciones del cuadro: para videos que son grabaciones de
+    # pantalla con la cámara en un panel. Se aplica antes de llevar a la resolución.
+    recorte = extras.get('recorte')
 
     video = cv2.VideoCapture(str(args.video))
     if not video.isOpened():
@@ -368,6 +371,10 @@ def main():
             if (indice - int(round(args.desde * fps))) % args.cada:
                 indice += 1
                 continue
+            if recorte:
+                h, w = bgr.shape[:2]
+                bgr = bgr[int(recorte[1] * h):int(recorte[3] * h),
+                          int(recorte[0] * w):int(recorte[2] * w)]
             if bgr.shape[1] != ancho or bgr.shape[0] != alto:
                 bgr = cv2.resize(bgr, (ancho, alto), interpolation=cv2.INTER_AREA)
             if capo is not None:
