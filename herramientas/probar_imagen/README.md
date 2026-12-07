@@ -1,0 +1,43 @@
+# Probar la detección de carril con un video
+
+Corre `bfmc_lane_detection` sobre un video y guarda cada cuadro como lo muestra el dashboard.
+Importa los mismos módulos que el nodo (detector, tracker, Kalman y dibujo) con su
+`params.yaml`: un cambio en esos archivos se ve acá igual que en el auto. No necesita ROS.
+
+```bash
+python3 -m venv ~/.venvs/sim && ~/.venvs/sim/bin/pip install numpy opencv-python-headless pyyaml
+cd herramientas/probar_imagen
+~/.venvs/sim/bin/python probar_imagen.py ruta.mp4                       # -> cuadros/
+~/.venvs/sim/bin/python probar_imagen.py ruta.mp4 --velocidad 0.3       # Kalman con 0,3 m/s
+~/.venvs/sim/bin/python probar_imagen.py ruta.mp4 --desde 10 --hasta 20 --cada 2
+~/.venvs/sim/bin/python probar_imagen.py ruta.mp4 --sin-kalman --salida sin_filtro
+```
+
+En `--salida` (default `cuadros/`):
+
+- `cuadro_NNNNNN.png`: a la izquierda, la cámara con lo detectado (= `/perception/lane_debug/overlay`);
+  a la derecha, la vista desde arriba (= `/perception/lane_debug/birdview`).
+- `carril.csv`: el `LaneState` de cada cuadro (filtrado si hay Kalman), lo medido sin filtrar
+  (`medido_lateral_m`) y los chequeos que fallaron.
+
+**Secuencia y Kalman.** Los cuadros se procesan en orden con la memoria del nodo: el tracker
+busca cerca de las líneas del cuadro anterior y pasa por los modos predicho y perdido, y el
+Kalman (si `kalman_enabled` está activo en el yaml) filtra con el tiempo del video. En el auto
+el filtro predice con la velocidad y el giro comandados en `/cmd/drive`; en un video no los
+hay, así que van por parámetro (`--velocidad` en m/s, `--giro` en rad; 0 por defecto).
+
+**Geometría.** Cada cuadro se lleva a la resolución de `camera_intrinsics` (640 × 480) y la
+vista desde arriba sale de la calibración de **nuestra** cámara (altura, inclinación, lente).
+En un video de otra cámara las distancias en metros no son exactas y el trapecio puede no
+caer sobre el carril: para eso, un yaml propio con `--params` (o `--guardados`) con la
+geometría de esa cámara.
+
+Otras opciones: `--detector l_adaptativo` y `--guardados ~/.config/bfmc/lane_detection.yaml`
+(lo guardado con el visor, le gana al `params.yaml`).
+
+**Filtros extra (solo en el script, apagados por defecto como en el nodo).**
+`--filtro-ancho 0.06` borra en la vista cenital las manchas blancas más anchas que 6 cm (el
+interior de cajas y barandas). `--tapar 0.10` pone en negro lo que esté a más de 10 cm hacia
+afuera de una línea válida reciente. Se implementan heredando del detector elegido
+(`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE casi no cambian el resultado: la caja
+tapa físicamente la línea derecha y sus bordes son finos como una línea.

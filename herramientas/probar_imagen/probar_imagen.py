@@ -1,0 +1,228 @@
+"""Corre bfmc_lane_detection sobre un video y guarda cada cuadro como lo muestra el dashboard.
+
+Importa los mismos módulos que usa el nodo (detectores, LaneTracker, LaneKalman, lane_debug)
+con su params.yaml: un cambio en esos archivos se ve acá igual que en el auto. No necesita ROS.
+
+Los cuadros se procesan en orden con la misma memoria que el nodo: el tracker busca cerca de
+las líneas del cuadro anterior y el Kalman filtra la secuencia, con el tiempo del video.
+Por cada cuadro guarda `cuadro_NNNNNN.png`: a la izquierda la cámara con lo detectado
+(= /perception/lane_debug/overlay), a la derecha la vista desde arriba (= .../birdview).
+Además escribe `carril.csv` con el LaneState de cada cuadro.
+
+    python probar_imagen.py ruta.mp4
+    python probar_imagen.py ruta.mp4 --salida cuadros --velocidad 0.3 --cada 2
+"""
+import argparse
+import csv
+import math
+import os
+from pathlib import Path
+import sys
+
+import cv2
+import numpy as np
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+PAQUETE = REPO / 'ros2_ws' / 'src' / 'bfmc_lane_detection'
+PARAMS_DEL_PAQUETE = PAQUETE / 'config' / 'params.yaml'
+sys.path.insert(0, str(PAQUETE))
+
+from bfmc_lane_detection import detectores  # noqa: E402
+from bfmc_lane_detection.ground_calibration import lane_config_desde_parametros  # noqa: E402
+from bfmc_lane_detection.lane_debug import dibujar_camara, dibujar_cenital  # noqa: E402
+from bfmc_lane_detection.lane_kalman import LaneKalman  # noqa: E402
+from bfmc_lane_detection.lane_tracker import LaneTracker, NOMBRES_DE_MODO  # noqa: E402
+
+
+def leer_parametros(args) -> dict:
+    # Base: el params.yaml del paquete. Encima, en orden: lo guardado con el visor y cada
+    # --params (solo los valores que cambian, por ejemplo la geometría de otra cámara).
+    valores = {}
+    for ruta in [PARAMS_DEL_PAQUETE, args.guardados] + args.params:
+        if ruta:
+            with open(os.path.expanduser(ruta), encoding='utf-8') as archivo:
+                valores.update(yaml.safe_load(archivo)['lane_detection']['ros__parameters'])
+    if args.detector:
+        valores['detector'] = args.detector
+    if args.sin_kalman:
+        valores['kalman_enabled'] = False
+    return valores
+
+
+def armar_tracker(v: dict) -> LaneTracker:
+    """El tracker y el filtro como los arma lane_detection_node (_configurar_filtro)."""
+    tracker = LaneTracker(v['lost_timeout_s'])
+    tracker.memoria_lado_s = v['side_memory_s']
+    filtro = None
+    if v['kalman_enabled']:
+        x_ref_m = (v['kalman_camera_to_rear_axle_m'] + v['calib_forward_near_m']
+                   + v['reference_row_fraction']
+                   * (v['calib_forward_far_m'] - v['calib_forward_near_m']))
+        filtro = LaneKalman(v['kalman_q'], v['kalman_r_two_lines'], v['kalman_r_one_line'],
+                            v['kalman_gate_chi2'], wheelbase_m=v['kalman_wheelbase_m'],
+                            x_ref_m=x_ref_m)
+    tracker.usar_kalman(filtro, v['kalman_max_std_m'])
+    return tracker
+
+
+def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float):
+    """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
+
+    Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
+    máscara de blancos ya vista desde arriba (ahí el ancho en píxeles es igual en toda la
+    imagen y las líneas previas están en las mismas coordenadas):
+
+    - Filtro por ancho (top-hat): borra las manchas blancas más anchas que `ancho_max_m` en
+      cada fila (cajas, barandas, el capó). Una línea pintada mide ~2 cm.
+    - Tapar afuera: con una línea válida reciente (las del tracker, `previas`), pone en negro
+      lo que esté más allá de ella hacia afuera del carril, a más de `margen_tapar_m`. Sin
+      línea reciente no tapa nada, para no quedar enganchado a un error.
+    """
+    base = type(detector)
+
+    class DetectorFiltrado(base):
+        previas = (None, None)
+
+        def _vista_cenital(self, mascara, ancho, alto):
+            cenital = super()._vista_cenital(mascara, ancho, alto)
+            cfg = self.config
+            m_por_px = cfg.view_width_m / cfg.warp_width
+            if ancho_max_m > 0.0:
+                # Apertura horizontal: deja solo los tramos de al menos `nucleo` px de ancho;
+                # restarla deja lo angosto (top-hat binario).
+                nucleo = max(3, int(round(ancho_max_m / m_por_px)) | 1)
+                anchos = cv2.morphologyEx(cenital, cv2.MORPH_OPEN,
+                                          np.ones((1, nucleo), dtype=np.uint8))
+                cenital = cv2.subtract(cenital, anchos)
+            if margen_tapar_m > 0.0:
+                margen = margen_tapar_m / m_por_px
+                filas = np.arange(cfg.warp_height, dtype=np.float64)
+                columnas = np.arange(cfg.warp_width)[None, :]
+                izquierda, derecha = self.previas
+                if izquierda is not None:
+                    x = np.polyval(izquierda, filas)[:, None]
+                    cenital[columnas < x - margen] = 0
+                if derecha is not None:
+                    x = np.polyval(derecha, filas)[:, None]
+                    cenital[columnas > x + margen] = 0
+            return cenital
+
+    return DetectorFiltrado(detector.config)
+
+
+def lado_a_lado(camara, cenital):
+    alto = camara.shape[0]
+    cenital = cv2.resize(cenital, (int(cenital.shape[1] * alto / cenital.shape[0]), alto))
+    return np.hstack([camara, cenital])
+
+
+def numero(valor):
+    return '' if math.isnan(valor) else '%.4f' % valor
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('video')
+    parser.add_argument('--salida', default='cuadros', help='carpeta de salida')
+    parser.add_argument('--velocidad', type=float, default=0.0,
+                        help='[m/s] velocidad del auto para la predicción del Kalman (en el '
+                             'auto es la comandada en /cmd/drive)')
+    parser.add_argument('--giro', type=float, default=0.0,
+                        help='[rad] ángulo de dirección para la predicción del Kalman')
+    parser.add_argument('--cada', type=int, default=1, help='procesar uno de cada N cuadros')
+    parser.add_argument('--desde', type=float, default=0.0, help='[s] empezar en este segundo')
+    parser.add_argument('--hasta', type=float, default=math.inf, help='[s] terminar acá')
+    parser.add_argument('--sin-kalman', action='store_true',
+                        help='apagar el filtro aunque el yaml lo tenga activo')
+    parser.add_argument('--detector', help='hsv_ventanas o l_adaptativo (default: el del yaml)')
+    parser.add_argument('--params', action='append', default=[], type=Path,
+                        help='yaml con valores que pisan a los del params.yaml del paquete '
+                             '(se puede repetir); ver videos/')
+    parser.add_argument('--guardados', type=Path,
+                        help='yaml guardado con Guardar desde el visor (le gana al params.yaml)')
+    parser.add_argument('--filtro-ancho', type=float, default=0.0, metavar='M',
+                        help='[m] borrar manchas blancas más anchas que esto en la vista '
+                             'cenital (cajas, barandas); 0 = apagado, como el nodo. Ej.: 0.06')
+    parser.add_argument('--tapar', type=float, default=0.0, metavar='M',
+                        help='[m] tapar de negro más allá de la línea válida previa, con este '
+                             'margen hacia afuera; 0 = apagado, como el nodo. Ej.: 0.10')
+    args = parser.parse_args()
+
+    valores = leer_parametros(args)
+    detector = detectores.crear(lane_config_desde_parametros(valores))
+    if args.filtro_ancho > 0.0 or args.tapar > 0.0:
+        detector = con_filtros(detector, args.filtro_ancho, args.tapar)
+    tracker = armar_tracker(valores)
+    filtrado = valores['kalman_enabled']
+    # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
+    ancho, alto = (int(x) for x in valores['camera_intrinsics'][4:6])
+
+    video = cv2.VideoCapture(str(args.video))
+    if not video.isOpened():
+        sys.exit('no se pudo abrir %s' % args.video)
+    fps = video.get(cv2.CAP_PROP_FPS) or 30.0
+    total = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
+    if args.desde > 0:
+        video.set(cv2.CAP_PROP_POS_MSEC, args.desde * 1000.0)
+
+    salida = Path(args.salida)
+    salida.mkdir(parents=True, exist_ok=True)
+    print('%s: %d cuadros a %.1f fps -> %s/  (detector %s, kalman %s, %.2f m/s)' % (
+        args.video, total, fps, salida, valores['detector'], 'sí' if filtrado else 'no',
+        args.velocidad))
+
+    cuenta = {nombre: 0 for nombre in NOMBRES_DE_MODO.values()}
+    with open(salida / 'carril.csv', 'w', newline='', encoding='utf-8') as archivo:
+        tabla = csv.writer(archivo)
+        tabla.writerow(['cuadro', 't_s', 'modo', 'detected', 'left_valid', 'right_valid',
+                        'lateral_error_m', 'heading_error_rad', 'curvature', 'confidence',
+                        'intersection_detected', 'medido_lateral_m', 'fallaron'])
+        indice = int(round(args.desde * fps))
+        while True:
+            ok, bgr = video.read()
+            if not ok:
+                break
+            ahora = indice / fps
+            if ahora > args.hasta:
+                break
+            if (indice - int(round(args.desde * fps))) % args.cada:
+                indice += 1
+                continue
+            if bgr.shape[1] != ancho or bgr.shape[0] != alto:
+                bgr = cv2.resize(bgr, (ancho, alto), interpolation=cv2.INTER_AREA)
+
+            # El mismo flujo que lane_detection_node._on_image, con el tiempo del video.
+            previas = tracker.previas(ahora)
+            detector.previas = previas  # para --tapar; el detector del paquete lo ignora
+            analisis = detector.analizar(bgr, previas, tracker.centro_previo(ahora))
+            carril = tracker.update(analisis.resultado, ahora, args.velocidad, args.giro)
+            modo = NOMBRES_DE_MODO[carril.mode]
+            cuenta[modo] += 1
+
+            imagen = lado_a_lado(
+                dibujar_camara(detector, bgr, analisis, modo, carril if filtrado else None),
+                dibujar_cenital(detector, analisis, modo, carril if filtrado else None))
+            # Compresión 1: PNG sin pérdida, mucho más rápido que el default (3).
+            cv2.imwrite(str(salida / ('cuadro_%06d.png' % indice)), imagen,
+                        [cv2.IMWRITE_PNG_COMPRESSION, 1])
+
+            r = analisis.resultado
+            tabla.writerow([indice, '%.3f' % ahora, modo, carril.detected, carril.left_valid,
+                            carril.right_valid, numero(carril.lateral_error_m),
+                            numero(carril.heading_error_rad), numero(carril.curvature),
+                            '%.3f' % carril.confidence, carril.intersection_detected,
+                            numero(r.lateral_error_m) if r.detected else '', r.failed_checks or ''])
+            if indice % 100 == 0:
+                print('  cuadro %d/%d' % (indice, total), flush=True)
+            indice += 1
+
+    video.release()
+    procesados = sum(cuenta.values())
+    print('listo: %d cuadros. %s' % (procesados, ', '.join(
+        '%s %.0f%%' % (m, 100.0 * n / procesados) for m, n in cuenta.items() if procesados)))
+
+
+if __name__ == '__main__':
+    main()

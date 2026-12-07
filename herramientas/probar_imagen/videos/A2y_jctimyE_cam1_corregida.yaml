@@ -1,0 +1,28 @@
+# Geometría de la cámara de A2y_jctimyE_cam1_corregida.mp4 (Carolo, auto 1:10, 368x236).
+# Pisa solo estos valores del params.yaml de bfmc_lane_detection:
+#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam1_corregida.yaml
+#
+# No hay calibración de esta cámara: los valores salen de mirar cuadros y de ajustar.
+# - Lente: ~90° de campo horizontal -> fx = fy ~ 184 px (supuesto).
+# - cx en el punto de fuga (x ~ 130), no en el centro (184): la cámara está girada ~15° a la
+#   izquierda y el modelo no tiene yaw; correr el centro óptico lo compensa aproximadamente.
+# - Altura y pitch: los que hacen que el carril mida 0,40 m (Carolo) y que las dos líneas
+#   queden paralelas en la vista cenital (búsqueda en grilla sobre 10 cuadros: 0,35 / 0,40 /
+#   0,41 m de cerca a lejos).
+# - Rectángulo: desde 0,45 m (antes pisaba el capó, que tiene franjas blancas), ±0,90 m de
+#   ancho (todo el ancho de la imagen abajo; con ±1,0 m busca en el carril de al lado y con
+#   ±1,1 m la esquina lejana sale de la imagen) y hasta 1,4 m (más lejos entran las cajas).
+# - Detector l_adaptativo: el video es B/N y la saturación es ruido, hsv_ventanas descarta las
+#   líneas con white_hsv_max S = 60.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    camera_intrinsics: [184.0, 184.0, 130.0, 118.0, 368.0, 236.0]
+    calib_height_m: 0.28
+    calib_pitch_deg: 18.0
+    calib_roll_deg: 0.0
+    lane_width_m: 0.40
+    calib_forward_near_m: 0.45
+    calib_forward_far_m: 1.40
+    calib_half_width_m: 0.90
+    roi_top_fraction: 0.30
