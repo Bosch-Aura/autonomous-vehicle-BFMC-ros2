@@ -17,8 +17,10 @@
 #   ~15° a la izquierda y el modelo no tiene yaw; correr el centro óptico lo compensa.
 # - Altura 0,28 m y pitch 16°: búsqueda en grilla (cx, pitch, altura, ancho) por cuadros con
 #   dos líneas en el inicio, las cajas y la curva.
-# - Trapecio ancho, ±0,90 m desde 0,45 m: la línea de abajo sale de la imagen por los dos
-#   costados (más ancho, la parte de arriba también sale). Con el trapecio ancho entran la
+# - Trapecio ancho y largo, ±0,90 m desde 0,20 m: la línea de abajo queda por debajo de la
+#   imagen (y = 264 de 236) y sale por los dos costados (más ancho, la parte de arriba también
+#   sale). --pares arranca con los píxeles de toda la altura: la mitad de abajo de la vista cae
+#   fuera del cuadro o sobre el capó. Con el trapecio ancho entran la
 #   línea exterior y la del carril de al lado, y hacen falta dos cosas para seguir en 100 %:
 #   --pares (si no, las ventanas arrancan en las dos líneas continuas, las más fuertes) y
 #   crosswalk_min_stripes 7: con 4 (el del paquete) una fila que corta la discontinua, la
@@ -41,7 +43,7 @@ lane_detection:
     # líneas; con ±0,09 m, 98 %.
     lane_width_tolerance_m: 0.09
     max_residual_m: 0.03
-    calib_forward_near_m: 0.45
+    calib_forward_near_m: 0.20
     calib_forward_far_m: 1.40
     calib_half_width_m: 0.90
     crosswalk_min_stripes: 7

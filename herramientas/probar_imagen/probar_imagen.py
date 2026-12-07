@@ -132,7 +132,9 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 return super()._arranques(cenital, faltan, ya_encontradas)
             cfg = self.config
             alto, ancho = cenital.shape
-            por_columna = (cenital[alto // 2:] > 0).sum(axis=0).astype(np.float64)
+            # Toda la altura: con el trapecio estirado por debajo de la imagen, la mitad de
+            # abajo de la vista cae fuera del cuadro o sobre el capó y casi no tiene líneas.
+            por_columna = (cenital > 0).sum(axis=0).astype(np.float64)
             histograma = np.convolve(por_columna, np.ones(2 * cfg.window_margin_px + 1),
                                      mode='same')
             columnas = np.arange(ancho)
