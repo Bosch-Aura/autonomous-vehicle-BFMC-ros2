@@ -502,7 +502,8 @@ def main():
         tabla = csv.writer(archivo)
         tabla.writerow(['cuadro', 't_s', 'modo', 'detected', 'left_valid', 'right_valid',
                         'lateral_error_m', 'heading_error_rad', 'curvature', 'confidence',
-                        'intersection_detected', 'medido_lateral_m', 'fallaron'])
+                        'intersection_detected', 'medido_lateral_m', 'fallaron',
+                        'medido_rumbo_rad', 'medida_curvatura'])
         indice = int(round(args.desde * fps))
         while True:
             ok, bgr = video.read()
@@ -556,7 +557,9 @@ def main():
                             carril.right_valid, numero(carril.lateral_error_m),
                             numero(carril.heading_error_rad), numero(carril.curvature),
                             '%.3f' % carril.confidence, carril.intersection_detected,
-                            numero(r.lateral_error_m) if r.detected else '', r.failed_checks or ''])
+                            numero(r.lateral_error_m) if r.detected else '', r.failed_checks or '',
+                            numero(r.heading_error_rad) if r.detected else '',
+                            numero(r.curvature) if r.detected else ''])
             if indice % 100 == 0:
                 print('  cuadro %d/%d' % (indice, total), flush=True)
             indice += 1

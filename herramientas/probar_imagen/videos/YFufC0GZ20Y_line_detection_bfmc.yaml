@@ -35,6 +35,11 @@ lane_detection:
     max_residual_m: 0.05
     min_curve_radius_m: 0.15
     min_windows: 2
+    # Curvatura del Kalman: con 0,25 por segundo, después de la curva cerrada del cuadro 1370
+    # (5 1/m) el filtro rechazaba las mediciones de la recta siguiente (-0,1 1/m) y seguía
+    # prediciendo con la curva vieja hasta el reinicio: en el 1424 daba 4,64 1/m y 1,98 rad.
+    # Con 10 la curvatura se adapta: cuadros con |curvatura filtrada - medida| > 1: 283 -> 212.
+    kalman_q: [0.0004, 0.01, 10.0]
     calib_forward_near_m: 0.08
     calib_forward_far_m: 1.00
     calib_half_width_m: 0.67
