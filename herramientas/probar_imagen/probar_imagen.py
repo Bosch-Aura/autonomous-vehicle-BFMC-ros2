@@ -85,7 +85,8 @@ def armar_tracker(v: dict) -> LaneTracker:
 
 
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
-                guiado: bool = False, parte_recta: float = 0.0):
+                guiado: bool = False, parte_recta: float = 0.0,
+                componentes_m: float = 0.0):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -99,6 +100,9 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
       línea reciente no tapa nada, para no quedar enganchado a un error.
     - Guiado (con `guiado`): si solo una línea es válida, la otra debería estar a
       `lane_width_m`; se tapa lo que quede más allá de esa posición más el margen.
+    - Componentes (con `componentes_m`): separa la máscara en manchas conectadas y borra
+      entera cada una cuyo ancho medio (área / alto) supere `componentes_m`. A diferencia del
+      top-hat, se va la mancha completa con sus bordes (las caras de las cajas).
     - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
       prolongada recta hasta el fondo, en vez de la curva entera.
     """
@@ -133,6 +137,13 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 anchos = cv2.morphologyEx(cenital, cv2.MORPH_OPEN,
                                           np.ones((1, nucleo), dtype=np.uint8))
                 cenital = cv2.subtract(cenital, anchos)
+            if componentes_m > 0.0:
+                cantidad, etiquetas, datos, _ = cv2.connectedComponentsWithStats(cenital, 8)
+                alto = np.maximum(datos[:, cv2.CC_STAT_HEIGHT], 1)
+                ancho_medio = datos[:, cv2.CC_STAT_AREA] / alto * m_por_px
+                borrar = ancho_medio > componentes_m
+                borrar[0] = False  # el fondo
+                cenital[borrar[etiquetas]] = 0
             if self.margen_m > 0.0:
                 margen = self.margen_m / m_por_px
                 filas = np.arange(cfg.warp_height, dtype=np.float64)
@@ -215,6 +226,9 @@ def main():
     parser.add_argument('--tapar-todas', action='store_true',
                         help='con --tapar-lineas: usar cualquier línea encontrada, aunque haya '
                              'fallado sus chequeos')
+    parser.add_argument('--componentes', type=float, default=0.0, metavar='M',
+                        help='[m] borrar entera cada mancha de la vista cenital con ancho medio '
+                             '(área / alto) mayor a M: caras de cajas con sus bordes. Ej.: 0.03')
     parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
                         help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
                              'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
@@ -228,9 +242,10 @@ def main():
 
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
-    if args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0:
+    if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
+            or args.componentes > 0.0):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
-                               args.tapar_recto)
+                               args.tapar_recto, args.componentes)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.

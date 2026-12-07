@@ -61,6 +61,12 @@ puede medir 1-2 px y desaparecer entera, mientras los bordes de objetos más gru
 En A2y_jctimyE (368x236), pasar de 3 a 1 y reajustar la geometría llevó de 35 % a 98 % los
 cuadros con dos líneas, sin los filtros de arriba.
 
+**Limpiar por forma en vez de por grosor.** `--componentes 0.03` separa la máscara de la vista
+cenital en manchas conectadas y borra entera cada una cuyo ancho medio (área / alto) supere 3 cm.
+Una línea pintada mide ~2 cm de ancho medio por larga que sea; las caras de las cajas, 3,5 cm o
+más, y se van con sus bordes (el top-hat de `--filtro-ancho` dejaba los bordes). En A2y_jctimyE
+evita que la línea derecha se doble hacia las cajas: 98 % -> 100 % de cuadros con dos líneas.
+
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).
