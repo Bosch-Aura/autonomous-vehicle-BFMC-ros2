@@ -76,3 +76,9 @@ con la misma forma (x = a y² + b y + c, mismos a y b, distinto c). La continua,
 píxeles, le presta la forma a la discontinua: con un solo trazo en la vista, la discontinua
 extrapolaba la parábola y abría la punta cercana (A2y_jctimyE, cuadros 245-267). También
 endereza la punta de la continua cuando una caja la tuerce (108-111).
+
+**Trapecio ancho.** Ensanchar el trapecio mete más líneas en la vista. Dos cosas a cuidar:
+`--pares` (arrancar las ventanas en el par de picos separado por un ancho de carril más
+cercano al auto, no en los dos más fuertes) y `crosswalk_min_stripes`: el borrado de paso de
+cebra quita las filas que cortan muchas franjas, y con la línea exterior, la del carril de al
+lado y bordes de cajas una fila normal llega a 4 y se borra con la discontinua adentro.

@@ -86,7 +86,7 @@ def armar_tracker(v: dict) -> LaneTracker:
 
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 guiado: bool = False, parte_recta: float = 0.0,
-                componentes_m: float = 0.0, paralelas: bool = False):
+                componentes_m: float = 0.0, paralelas: bool = False, pares: bool = False):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -107,6 +107,11 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
       juntas con la misma forma (a, b) y distinta posición (c). Cada una aporta los píxeles
       cerca de su ajuste: la continua, con muchos más, le presta la forma a la discontinua,
       que con un solo trazo extrapolaba la punta cercana hacia afuera.
+    - Pares (con `pares`): para arrancar las ventanas, en vez de los dos picos más fuertes
+      del histograma, elige entre los picos el par separado por un ancho de carril cuyo
+      centro quede más cerca del auto (o, si ya hay una línea, el pico a un ancho de carril
+      de ella). Con un trapecio ancho, los picos más fuertes son las líneas continuas (la
+      del carril y la exterior) y la discontinua pierde.
     - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
       prolongada recta hasta el fondo, en vez de la curva entera.
     """
@@ -121,6 +126,43 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             if paralelas and izq is not None and der is not None:
                 izq, der = self._ajuste_paralelo(cenital, izq, der)
             return (izq, m_izq), (der, m_der)
+
+        def _arranques(self, cenital, faltan, ya_encontradas):
+            if not pares:
+                return super()._arranques(cenital, faltan, ya_encontradas)
+            cfg = self.config
+            alto, ancho = cenital.shape
+            por_columna = (cenital[alto // 2:] > 0).sum(axis=0).astype(np.float64)
+            histograma = np.convolve(por_columna, np.ones(2 * cfg.window_margin_px + 1),
+                                     mode='same')
+            columnas = np.arange(ancho)
+            # Candidatos: picos con al menos min_pixels, separados por más de una ventana.
+            picos, h = [], histograma.copy()
+            while len(picos) < 8 and h.max() >= cfg.min_pixels:
+                x = int(np.argmax(h))
+                cerca = np.abs(columnas - x) <= cfg.window_margin_px
+                if por_columna[cerca].sum() > 0:
+                    x = int(round(float((columnas[cerca] * por_columna[cerca]).sum()
+                                        / por_columna[cerca].sum())))
+                picos.append(x)
+                h[np.abs(columnas - x) <= 2 * cfg.window_margin_px] = 0
+            carril = self._ancho_carril_px
+            tolerancia = cfg.lane_width_tolerance_m / (cfg.view_width_m / cfg.warp_width)
+            if len(faltan) == 2 and not ya_encontradas:
+                validos = [(abs((p + q) / 2.0 - ancho / 2.0), p, q)
+                           for p in picos for q in picos
+                           if p < q and abs(q - p - carril) <= tolerancia]
+                if validos:
+                    _, p, q = min(validos)
+                    return {'izq': p, 'der': q}
+            elif len(faltan) == 1 and len(ya_encontradas) == 1:
+                (lado, x), = ya_encontradas.items()
+                esperado = x + carril if lado == 'izq' else x - carril
+                validos = [(abs(p - esperado), p) for p in picos
+                           if abs(p - esperado) <= tolerancia]
+                if validos:
+                    return {faltan[0]: min(validos)[1]}
+            return super()._arranques(cenital, faltan, ya_encontradas)
 
         def _ajuste_paralelo(self, cenital, izq, der):
             cfg = self.config
@@ -267,6 +309,9 @@ def main():
     parser.add_argument('--paralelas', action='store_true',
                         help='con las dos líneas, ajustarlas juntas con la misma forma '
                              '(solo cambia la posición): la continua guía a la discontinua')
+    parser.add_argument('--pares', action='store_true',
+                        help='arrancar las ventanas en el par de picos separado por un ancho de '
+                             'carril más cercano al auto, no en los dos más fuertes')
     parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
                         help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
                              'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
@@ -281,9 +326,9 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
-            or args.componentes > 0.0 or args.paralelas):
+            or args.componentes > 0.0 or args.paralelas or args.pares):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
-                               args.tapar_recto, args.componentes, args.paralelas)
+                               args.tapar_recto, args.componentes, args.paralelas, args.pares)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
