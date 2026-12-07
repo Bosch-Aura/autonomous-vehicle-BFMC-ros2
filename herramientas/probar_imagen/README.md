@@ -41,8 +41,8 @@ interior de cajas y barandas). `--tapar 0.10` pone en negro lo que esté a más 
 afuera de una línea válida reciente; con `--guiado`, si solo una línea es válida, también lo
 que quede más allá de donde debería estar la otra (a `lane_width_m`). Se implementan heredando
 del detector elegido
-(`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE casi no cambian el resultado: la caja
-tapa físicamente la línea derecha y sus bordes son finos como una línea.
+(`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE, `--filtro-ancho` solo no alcanza (los
+bordes de las cajas son finos como una línea); `--tapar 0.08 --guiado` sí deja de seguir las cajas.
 
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
