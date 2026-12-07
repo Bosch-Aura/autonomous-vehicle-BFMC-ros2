@@ -84,7 +84,8 @@ def armar_tracker(v: dict) -> LaneTracker:
     return tracker
 
 
-def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float):
+def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
+                guiado: bool = False):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -96,6 +97,8 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float):
     - Tapar afuera: con una línea válida reciente (las del tracker, `previas`), pone en negro
       lo que esté más allá de ella hacia afuera del carril, a más de `margen_tapar_m`. Sin
       línea reciente no tapa nada, para no quedar enganchado a un error.
+    - Guiado (con `guiado`): si solo una línea es válida, la otra debería estar a
+      `lane_width_m`; se tapa lo que quede más allá de esa posición más el margen.
     """
     base = type(detector)
 
@@ -124,6 +127,16 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float):
                 if derecha is not None:
                     x = np.polyval(derecha, filas)[:, None]
                     cenital[columnas > x + margen] = 0
+                if guiado:
+                    # Con una sola línea previa, la otra debería estar a un ancho de carril:
+                    # se tapa lo que quede más afuera de esa posición (paredes, cajas).
+                    carril = cfg.lane_width_m / m_por_px
+                    if izquierda is not None and derecha is None:
+                        x = np.polyval(izquierda, filas)[:, None] + carril
+                        cenital[columnas > x + margen] = 0
+                    if derecha is not None and izquierda is None:
+                        x = np.polyval(derecha, filas)[:, None] - carril
+                        cenital[columnas < x - margen] = 0
             return cenital
 
     return DetectorFiltrado(detector.config)
@@ -163,6 +176,9 @@ def main():
     parser.add_argument('--filtro-ancho', type=float, default=0.0, metavar='M',
                         help='[m] borrar manchas blancas más anchas que esto en la vista '
                              'cenital (cajas, barandas); 0 = apagado, como el nodo. Ej.: 0.06')
+    parser.add_argument('--guiado', action='store_true',
+                        help='con --tapar: con una sola línea válida, tapar también más allá '
+                             'de donde debería estar la otra (a lane_width_m)')
     parser.add_argument('--tapar', type=float, default=0.0, metavar='M',
                         help='[m] tapar de negro más allá de la línea válida previa, con este '
                              'margen hacia afuera; 0 = apagado, como el nodo. Ej.: 0.10')
@@ -171,7 +187,7 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if args.filtro_ancho > 0.0 or args.tapar > 0.0:
-        detector = con_filtros(detector, args.filtro_ancho, args.tapar)
+        detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.

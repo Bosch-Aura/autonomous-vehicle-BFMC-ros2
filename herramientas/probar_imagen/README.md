@@ -38,7 +38,9 @@ Otras opciones: `--detector l_adaptativo` y `--guardados ~/.config/bfmc/lane_det
 **Filtros extra (solo en el script, apagados por defecto como en el nodo).**
 `--filtro-ancho 0.06` borra en la vista cenital las manchas blancas más anchas que 6 cm (el
 interior de cajas y barandas). `--tapar 0.10` pone en negro lo que esté a más de 10 cm hacia
-afuera de una línea válida reciente. Se implementan heredando del detector elegido
+afuera de una línea válida reciente; con `--guiado`, si solo una línea es válida, también lo
+que quede más allá de donde debería estar la otra (a `lane_width_m`). Se implementan heredando
+del detector elegido
 (`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE casi no cambian el resultado: la caja
 tapa físicamente la línea derecha y sus bordes son finos como una línea.
 
