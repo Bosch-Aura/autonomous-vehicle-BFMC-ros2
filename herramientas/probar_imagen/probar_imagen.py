@@ -38,16 +38,34 @@ from bfmc_lane_detection.lane_tracker import LaneTracker, NOMBRES_DE_MODO  # noq
 def leer_parametros(args) -> dict:
     # Base: el params.yaml del paquete. Encima, en orden: lo guardado con el visor y cada
     # --params (solo los valores que cambian, por ejemplo la geometría de otra cámara).
-    valores = {}
+    # La sección `probar_imagen` de un --params es solo de este script (por ejemplo, el
+    # polígono del capó): el nodo no la conoce.
+    valores, extras = {}, {}
     for ruta in [PARAMS_DEL_PAQUETE, args.guardados] + args.params:
         if ruta:
             with open(os.path.expanduser(ruta), encoding='utf-8') as archivo:
-                valores.update(yaml.safe_load(archivo)['lane_detection']['ros__parameters'])
+                contenido = yaml.safe_load(archivo)
+            valores.update(contenido.get('lane_detection', {}).get('ros__parameters', {}))
+            extras.update(contenido.get('probar_imagen') or {})
     if args.detector:
         valores['detector'] = args.detector
     if args.sin_kalman:
         valores['kalman_enabled'] = False
-    return valores
+    return valores, extras
+
+
+def mascara_capo(poligono, ancho: int, alto: int):
+    """Máscara (255 = visible) que tapa el capó: un polígono fijo en fracciones de la imagen.
+
+    El capó y lo que está montado sobre él aparecen siempre en el mismo lugar del cuadro y
+    tienen partes blancas que el detector confunde con líneas.
+    """
+    if not poligono:
+        return None
+    mascara = np.full((alto, ancho), 255, dtype=np.uint8)
+    puntos = np.round(np.array(poligono, dtype=np.float64) * [ancho, alto]).astype(np.int32)
+    cv2.fillPoly(mascara, [puntos], 0)
+    return mascara
 
 
 def armar_tracker(v: dict) -> LaneTracker:
@@ -150,7 +168,7 @@ def main():
                              'margen hacia afuera; 0 = apagado, como el nodo. Ej.: 0.10')
     args = parser.parse_args()
 
-    valores = leer_parametros(args)
+    valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if args.filtro_ancho > 0.0 or args.tapar > 0.0:
         detector = con_filtros(detector, args.filtro_ancho, args.tapar)
@@ -158,6 +176,7 @@ def main():
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
     ancho, alto = (int(x) for x in valores['camera_intrinsics'][4:6])
+    capo = mascara_capo(extras.get('capo'), ancho, alto)
 
     video = cv2.VideoCapture(str(args.video))
     if not video.isOpened():
@@ -192,6 +211,8 @@ def main():
                 continue
             if bgr.shape[1] != ancho or bgr.shape[0] != alto:
                 bgr = cv2.resize(bgr, (ancho, alto), interpolation=cv2.INTER_AREA)
+            if capo is not None:
+                bgr = cv2.bitwise_and(bgr, bgr, mask=capo)
 
             # El mismo flujo que lane_detection_node._on_image, con el tiempo del video.
             previas = tracker.previas(ahora)

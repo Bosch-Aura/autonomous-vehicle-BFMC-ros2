@@ -41,3 +41,7 @@ interior de cajas y barandas). `--tapar 0.10` pone en negro lo que esté a más 
 afuera de una línea válida reciente. Se implementan heredando del detector elegido
 (`_vista_cenital`), sin tocar el paquete. En A2y_jctimyE casi no cambian el resultado: la caja
 tapa físicamente la línea derecha y sus bordes son finos como una línea.
+
+**Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
+`capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
+detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).

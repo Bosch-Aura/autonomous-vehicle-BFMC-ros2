@@ -26,3 +26,8 @@ lane_detection:
     calib_forward_far_m: 1.40
     calib_half_width_m: 0.90
     roi_top_fraction: 0.30
+
+# Solo para probar_imagen.py: el capó del auto, tapado de negro antes de detectar (fracciones
+# de la imagen, x e y). Tiene partes blancas y está siempre en el mismo lugar del cuadro.
+probar_imagen:
+  capo: [[0.0, 0.60], [0.10, 0.66], [0.45, 0.66], [0.48, 1.0], [0.0, 1.0]]
