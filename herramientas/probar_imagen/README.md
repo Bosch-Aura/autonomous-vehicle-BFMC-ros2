@@ -95,3 +95,21 @@ cuando queda una sola línea y es el ancla, ese lado manda sobre la continuidad.
 previa que toca el ancla en algún tramo pero no sigue su forma se descarta, para no arrastrar
 una forma vieja con la búsqueda cerca de la previa.
 Contra: si la línea más cercana es la del otro lado del carril, tapa la que falta.
+
+### `--sin-bordes F`: borrar bordes de lona, dejar líneas pintadas
+
+El umbral adaptativo también marca blanco el borde entre dos pisos (la franja oscura y la lona
+gris, la lona y el piso del salón). Una línea pintada es más clara que el piso a los dos lados;
+un borde tiene de un lado algo tan claro como él. Para cada mancha de la máscara se mira un
+anillo de 2 a 4 px alrededor y la fracción con brillo por encima de la mitad del contraste:
+líneas 0,00-0,11, bordes 0,38-0,58 en YFufC0GZ20Y. Se borra la mancha si supera F (0,25).
+
+### `--un-trazo` (experimental, no recomendado)
+
+Ajusta cada línea con su mancha más grande y las que siguen su forma. Con bordes de lona en la
+máscara elegía a veces el borde; `--sin-bordes` resuelve el problema de raíz.
+
+### `--velocidad 0` en videos sin dato de giro
+
+El Kalman predice con la velocidad y el giro del auto. Sin el giro supone que va recto: en una
+curva cerrada el rumbo previsto se aleja del medido y el filtro rechaza las mediciones.

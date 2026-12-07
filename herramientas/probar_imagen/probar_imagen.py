@@ -85,10 +85,45 @@ def armar_tracker(v: dict) -> LaneTracker:
     return tracker
 
 
+def _sin_bordes(bgr, mascara, umbral):
+    """Borra de la máscara las manchas que son bordes y no líneas pintadas.
+
+    Una línea pintada es más clara que el piso a los dos lados. Un borde entre dos pisos (la
+    franja oscura y la lona gris, la lona y el piso del salón) también sale blanco con el
+    umbral adaptativo, pero de un lado tiene algo tan claro como él. Para cada mancha se mira
+    un anillo de 2 a 4 px alrededor: la fracción de ese anillo con brillo por encima de la
+    mitad del contraste. Líneas: 0,00-0,11; bordes: 0,38-0,58 (YFufC0GZ20Y). Se borra la
+    mancha si la fracción supera `umbral`.
+    """
+    brillo = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)[:, :, 0].astype(np.float32)
+    cantidad, etiquetas, datos, _ = cv2.connectedComponentsWithStats(mascara, connectivity=8)
+    salida = mascara.copy()
+    grande, chico = np.ones((9, 9), np.uint8), np.ones((3, 3), np.uint8)
+    libre = mascara == 0
+    for k in range(1, cantidad):
+        x, y, w, h, area = datos[k]
+        if area < 30:
+            continue
+        x0, y0 = max(0, x - 5), max(0, y - 5)
+        x1, y1 = min(mascara.shape[1], x + w + 5), min(mascara.shape[0], y + h + 5)
+        mancha = (etiquetas[y0:y1, x0:x1] == k).astype(np.uint8)
+        anillo = ((cv2.dilate(mancha, grande) > 0) & ~(cv2.dilate(mancha, chico) > 0)
+                  & libre[y0:y1, x0:x1] & (bgr[y0:y1, x0:x1].max(axis=2) > 0))
+        alrededor = brillo[y0:y1, x0:x1][anillo]
+        if alrededor.size < 10:
+            continue
+        propio = float(np.median(brillo[y0:y1, x0:x1][mancha > 0]))
+        contraste = propio - float(np.percentile(alrededor, 25))
+        if np.mean(alrededor > propio - 0.5 * contraste) > umbral:
+            salida[etiquetas == k] = 0
+    return salida
+
+
 def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
                 guiado: bool = False, parte_recta: float = 0.0,
                 componentes_m: float = 0.0, paralelas: bool = False, pares: bool = False,
-                ancla: bool = False):
+                ancla: bool = False, un_trazo: bool = False, tramo_corto: float = 0.35,
+                sin_bordes: float = 0.0):
     """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
 
     Hereda de la clase del detector elegido y reemplaza `_vista_cenital`, que devuelve la
@@ -129,6 +164,8 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
         margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
 
         def _buscar_lineas(self, cenital, trazas=None, previas=(None, None)):
+            if un_trazo:
+                self._etiquetas = cv2.connectedComponents(cenital, connectivity=8)[1]
             if ancla and getattr(self, 'lado_ancla', None) is not None:
                 # Una línea previa que toca el ancla de este cuadro en algún tramo pero no
                 # sigue su forma es vieja: la búsqueda cerca de ella agarraría parte del
@@ -147,6 +184,62 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             if paralelas and izq is not None and der is not None:
                 izq, der = self._ajuste_paralelo(cenital, izq, der)
             return (izq, m_izq), (der, m_der)
+
+        def _solo_un_trazo(self, ys, xs):
+            """Los píxeles del trazo principal y de los que siguen su forma.
+
+            Una ventana puede juntar la línea con otro trazo cercano (el borde de la lona, una
+            línea de otro carril): una parábola por los dos se dobla y la curvatura sale al
+            revés (cuadros 1404-1424 de YFufC0GZ20Y). Se queda la mancha con más píxeles y
+            las que caen sobre su ajuste (pedazos de una línea cortada o discontinua).
+            """
+            etiquetas = getattr(self, '_etiquetas', None)
+            if etiquetas is None or ys.size == 0:
+                return ys, xs
+            cuales = etiquetas[ys, xs]
+            ids, cuentas = np.unique(cuales[cuales > 0], return_counts=True)
+            if ids.size < 2:
+                return ys, xs
+            principal = ids[np.argmax(cuentas)]
+            en = cuales == principal
+            alto_trazo = ys[en].max() - ys[en].min()
+            grado = 2 if alto_trazo > 30 else 1
+            if np.unique(ys[en]).size <= grado:
+                return ys, xs
+            forma = np.polyfit(ys[en], xs[en], grado)
+            tolerancia = 0.5 * self.config.window_margin_px
+            quedan = en.copy()
+            for i in ids:
+                if i == principal:
+                    continue
+                suyos = cuales == i
+                if np.median(np.abs(np.polyval(forma, ys[suyos]) - xs[suyos])) < tolerancia:
+                    quedan |= suyos
+            return ys[quedan], xs[quedan]
+
+        def _ajustar_pixeles(self, ys, xs, alto):
+            if not un_trazo:
+                return super()._ajustar_pixeles(ys, xs, alto)
+            ys, xs = self._solo_un_trazo(np.asarray(ys), np.asarray(xs))
+            linea = super()._ajustar_pixeles(ys, xs, alto)
+            if linea is not None and ys.max() - ys.min() < tramo_corto * alto:
+                # Un tramo corto no alcanza para medir la curvatura: la parábola dobla para
+                # cualquier lado con el ruido. Se lo toma recto.
+                b, c = np.polyfit(ys, xs, 1)
+                coef = np.array([0.0, b, c])
+                residuo = float(np.mean(np.abs(np.polyval(coef, ys) - xs)))
+                linea = linea._replace(coef=coef, residuo_px=residuo)
+            return linea
+
+        def _ajustar(self, cenital, base, cfg, ventanas=None):
+            linea = super()._ajustar(cenital, base, cfg, ventanas)
+            if not un_trazo or linea is None:
+                return linea
+            # Los píxeles que juntaron las ventanas: los de cerca del ajuste.
+            ys, xs = np.nonzero(cenital)
+            cerca = np.abs(xs - np.polyval(linea.coef, ys)) <= cfg.window_margin_px
+            nueva = self._ajustar_pixeles(ys[cerca], xs[cerca], cenital.shape[0])
+            return linea if nueva is None else nueva
 
         def _lado_por_continuidad(self, izquierda, derecha, centro_previo_m):
             lado = getattr(self, 'lado_ancla', None) if ancla else None
@@ -280,7 +373,10 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             grupos = []
             for linea in (izq, der):
                 cerca = np.abs(xs - np.polyval(linea.coef, ys)) < margen
-                grupos.append((ys[cerca].astype(np.float64), xs[cerca].astype(np.float64)))
+                y_g, x_g = ys[cerca], xs[cerca]
+                if un_trazo:
+                    y_g, x_g = self._solo_un_trazo(y_g, x_g)
+                grupos.append((y_g.astype(np.float64), x_g.astype(np.float64)))
             if any(g[0].size < cfg.min_pixels for g in grupos):
                 return izq, der
             # x = a y² + b y + c_izq (o c_der): mínimos cuadrados con las dos a la vez.
@@ -311,6 +407,12 @@ def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
             cerca = np.linspace(alto * (1.0 - parte_recta), alto - 1, 20)
             recta = np.polyfit(cerca, np.polyval(coef, cerca), 1)
             return np.polyval(recta, filas)[:, None]
+
+        def _mascara_blanca(self, bgr):
+            mascara = super()._mascara_blanca(bgr)
+            if sin_bordes <= 0.0:
+                return mascara
+            return _sin_bordes(bgr, mascara, sin_bordes)
 
         def _vista_cenital(self, mascara, ancho, alto):
             cenital = super()._vista_cenital(mascara, ancho, alto)
@@ -453,6 +555,12 @@ def main():
     parser.add_argument('--pares', action='store_true',
                         help='arrancar las ventanas en el par de picos separado por un ancho de '
                              'carril más cercano al auto, no en los dos más fuertes')
+    parser.add_argument('--sin-bordes', type=float, default=0.0, metavar='F',
+                        help='borrar de la máscara las manchas con lado claro (bordes de lona, '
+                             'no líneas pintadas) si la fracción supera F (0,25)')
+    parser.add_argument('--un-trazo', action='store_true',
+                        help='ajustar cada línea con su trazo principal y los que siguen su '
+                             'forma, no con todo lo que juntan las ventanas')
     parser.add_argument('--ancla', action='store_true',
                         help='tapar de negro lo que está más allá de la línea más cercana al '
                              'auto (prolongada por sus puntas), antes de buscar las líneas')
@@ -470,10 +578,10 @@ def main():
     valores, extras = leer_parametros(args)
     detector = detectores.crear(lane_config_desde_parametros(valores))
     if (args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0
-            or args.componentes > 0.0 or args.paralelas or args.pares or args.ancla):
+            or args.componentes > 0.0 or args.paralelas or args.pares or args.ancla or args.un_trazo or args.sin_bordes > 0.0):
         detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
                                args.tapar_recto, args.componentes, args.paralelas, args.pares,
-                               args.ancla)
+                               args.ancla, args.un_trazo, sin_bordes=args.sin_bordes)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
