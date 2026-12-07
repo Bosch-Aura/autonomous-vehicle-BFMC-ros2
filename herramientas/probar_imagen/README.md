@@ -70,6 +70,10 @@ evita que la línea derecha se doble hacia las cajas: 98 % -> 100 % de cuadros c
 **Capó.** Un `--params` puede traer una sección `probar_imagen:` que el nodo no conoce, con
 `capo: [[x, y], ...]` en fracciones de la imagen: ese polígono se pinta de negro antes de
 detectar (el capó tiene partes blancas y está siempre en el mismo lugar del cuadro).
+En la misma sección, `recorte: [x0, y0, x1, y1]` toma solo el panel de la cámara de una
+grabación de pantalla, y `quitar_dibujos: true` rellena (inpaint) lo dibujado encima en colores
+saturados: el trapecio rojo del detector de otro equipo salía "blanco" en el umbral de
+luminancia (rAq8ZszLHjQ). Lo dibujado en blanco no se puede separar y queda.
 
 **Ajuste paralelo.** `--paralelas`: con las dos líneas encontradas, las vuelve a ajustar juntas
 con la misma forma (x = a y² + b y + c, mismos a y b, distinto c). La continua, con muchos más

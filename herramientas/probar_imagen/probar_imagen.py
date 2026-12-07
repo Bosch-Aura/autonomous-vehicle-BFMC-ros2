@@ -55,6 +55,22 @@ def leer_parametros(args) -> dict:
     return valores, extras
 
 
+def sin_dibujos(bgr):
+    """Rellena lo dibujado encima del video en colores saturados (cajas, trapecios, texto).
+
+    Para grabaciones de pantalla que traen el detector de otro equipo dibujado: en el umbral
+    de luminancia un rojo sobre la lona sale "blanco". El blanco y el gris tienen saturación
+    baja y no se tocan; lo saturado se rellena con lo de alrededor (inpaint), así una línea
+    blanca que cruza el dibujo no queda cortada.
+    """
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    marca = ((hsv[:, :, 1] > 110) & (hsv[:, :, 2] > 70)).astype(np.uint8) * 255
+    if not marca.any():
+        return bgr
+    marca = cv2.dilate(marca, np.ones((3, 3), np.uint8))
+    return cv2.inpaint(bgr, marca, 3, cv2.INPAINT_TELEA)
+
+
 def mascara_capo(poligono, ancho: int, alto: int):
     """Máscara (255 = visible) que tapa el capó: un polígono fijo en fracciones de la imagen.
 
@@ -637,6 +653,7 @@ def main():
     # Recorte [x0, y0, x1, y1] en fracciones del cuadro: para videos que son grabaciones de
     # pantalla con la cámara en un panel. Se aplica antes de llevar a la resolución.
     recorte = extras.get('recorte')
+    quitar_dibujos = bool(extras.get('quitar_dibujos', False))
 
     video = cv2.VideoCapture(str(args.video))
     if not video.isOpened():
@@ -676,6 +693,8 @@ def main():
                           int(recorte[0] * w):int(recorte[2] * w)]
             if bgr.shape[1] != ancho or bgr.shape[0] != alto:
                 bgr = cv2.resize(bgr, (ancho, alto), interpolation=cv2.INTER_AREA)
+            if quitar_dibujos:
+                bgr = sin_dibujos(bgr)
             if capo is not None:
                 bgr = cv2.bitwise_and(bgr, bgr, mask=capo)
 
