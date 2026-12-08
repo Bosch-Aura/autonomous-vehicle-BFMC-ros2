@@ -87,6 +87,19 @@ cercano al auto, no en los dos más fuertes) y `crosswalk_min_stripes`: el borra
 cebra quita las filas que cortan muchas franjas, y con la línea exterior, la del carril de al
 lado y bordes de cajas una fila normal llega a 4 y se borra con la discontinua adentro.
 
+### Flags elegidos: los mismos para todos los videos
+
+```bash
+--componentes 0.03 --paralelas --pares --ancla --sin-bordes 0.25 --cerca-manda
+```
+
+Con el mismo comando (solo cambia el yaml de la cámara de cada video) da lo mismo que con los
+flags propios de cada uno: A2y_jctimyE cam1 100 % dos líneas; cam2 98 % dos, 2 % una;
+YFufC0GZ20Y 32 % dos, 67 % una, 1 % predicho; rAq8ZszLHjQ (4-162 s) 52 % dos, 37 % una,
+7 % predicho, 4 % perdido. Ninguno empeora con los flags de los otros. Son los que se pasan al
+paquete para que el auto haga lo mismo. `--velocidad` queda en 0 solo porque los videos no
+traen la velocidad: en el auto el Kalman usa la real.
+
 ### `--ancla`: tapar lo que está más allá de la línea más cercana
 
 Antes de buscar las líneas, toma como ancla la mancha blanca que llega más abajo en la vista
