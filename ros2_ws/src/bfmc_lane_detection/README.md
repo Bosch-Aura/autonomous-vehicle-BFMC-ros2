@@ -180,7 +180,7 @@ El **visor de calibración** (`frontend/visor-calibracion/`) muestra en vivo qu�
 
 El trapecio es ese rectángulo visto por la cámara, y la escala es la del rectángulo (0,50 m en 400 px: 1 px = 1,25 mm). Como no hay un número de escala aparte, **no se puede desincronizar del trapecio**. Cambiar el rectángulo vuelve a proyectar el trapecio al instante, sin medir de nuevo: es lo que reemplaza a arrastrar el trapecio a mano.
 
-`lane_width_m` es un dato **de la pista**, no de la cámara: no cambia la escala. Lo usan el chequeo de separación entre líneas y el modo "una sola línea" (el carril en píxeles se calcula como `lane_width_m` / escala). Corregirlo nunca exige recalibrar.
+`lane_width_m` es un dato **de la pista**, no de la cámara: no cambia la escala. Lo usan el chequeo de separación entre líneas y el modo "una sola línea" (el carril en píxeles se calcula como `lane_width_m` / escala). Con una sola línea, el centro queda a medio carril medido perpendicular a la línea, y la curvatura informada es la del centro, κ / (1 − n·κ), no la de la línea vista: en una curva la línea de adentro dobla más y la de afuera menos (prueba del 2026-12-09: solo con la de afuera el auto doblaba poco y se salía; solo con la de adentro, de más). Corregirlo nunca exige recalibrar.
 
 La calibración mide la pose:
 

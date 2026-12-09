@@ -886,14 +886,37 @@ class LaneDetector:
         else:
             ajuste, signo = (izquierda, +1.0) if izquierda is not None else (derecha, -1.0)
             x_linea, pendiente = evaluar(ajuste)
-            cuadratico = ajuste.coef[0]
-            centro = x_linea + signo * 0.5 * ancho_carril_px
+            cuadratico = self._cuadratico_del_centro(ajuste.coef[0], pendiente, signo)
+            # El centro está a medio carril de la línea medido perpendicular a ella: sobre la
+            # fila, con la línea inclinada, eso es más que medio carril.
+            pendiente_m = pendiente * self._mpp_x / self._mpp_y
+            centro = x_linea + signo * 0.5 * ancho_carril_px * math.sqrt(1.0 + pendiente_m ** 2)
             pixeles = ajuste[1]
             base_confianza = 0.5
             modo = 'izquierda' if signo > 0 else 'derecha'
         return {'centro_px': centro, 'pendiente': pendiente, 'cuadratico': cuadratico,
                 'pixeles': pixeles,
                 'base_confianza': base_confianza, 'y_px': y, 'modo': modo}
+
+    def _cuadratico_del_centro(self, cuadratico_px, pendiente_px, signo) -> float:
+        """El coeficiente cuadrático del centro del carril a partir del de una sola línea.
+
+        Con una sola línea la curvatura medida es la de esa línea, no la del centro: en la
+        curva, la de adentro dobla más y la de afuera menos (pista 2026-12-09: solo con la de
+        afuera el auto doblaba poco y se salía; solo con la de adentro, doblaba de más). El
+        centro es la curva paralela a medio carril; su curvatura es κ / (1 - n κ), con κ
+        positiva a la izquierda (como en _medir) y n la distancia con signo de la línea al
+        centro, positiva a la izquierda: la línea izquierda tiene el centro a su derecha.
+        """
+        mpp_x, mpp_y = self._mpp_x, self._mpp_y
+        pendiente_m = pendiente_px * mpp_x / mpp_y
+        factor = (1.0 + pendiente_m ** 2) ** 1.5
+        curvatura = -2.0 * cuadratico_px * mpp_x / mpp_y ** 2 / factor
+        n = -signo * 0.5 * self._config.lane_width_m
+        denominador = 1.0 - n * curvatura
+        if denominador <= 0.1:      # más cerrada que medio carril: no es una línea del carril
+            return cuadratico_px
+        return -0.5 * curvatura / denominador * factor * mpp_y ** 2 / mpp_x
 
     def _validar(self, izquierda, derecha, cenital=None):
         """Aplica los chequeos. Devuelve (izquierda, derecha, fallos, descartada).

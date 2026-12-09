@@ -441,6 +441,44 @@ def test_la_curvatura_es_positiva_si_el_carril_dobla_a_la_izquierda(k, esperada)
     assert resultado.curvature == pytest.approx(esperada, abs=0.05)
 
 
+def carril_en_arco(radio_centro_m, dobla_a_la_izquierda, lineas=('izq', 'der')):
+    """Las líneas del carril como arcos concéntricos, tangentes a la vertical abajo.
+
+    El centro del carril pasa por el medio de la imagen con radio `radio_centro_m`; cada
+    línea está a medio carril (0,2 m) de él. En la curva a la izquierda la línea izquierda
+    es la de adentro; en la curva a la derecha, la de afuera.
+    """
+    imagen = lienzo(ANCHO, ALTO)
+    signo = 1 if dobla_a_la_izquierda else -1
+    cx, cy = ANCHO / 2 - signo * radio_centro_m / M_POR_PX, ALTO
+    medio = 0.2 / M_POR_PX
+    for nombre, x_abajo in (('izq', ANCHO / 2 - medio), ('der', ANCHO / 2 + medio)):
+        if nombre not in lineas:
+            continue
+        radio = abs(x_abajo - cx)
+        puntos = [(int(round(cx + signo * math.sqrt(radio ** 2 - (cy - y) ** 2))), y)
+                  for y in range(ALTO, -1, -2) if cy - y <= radio]
+        cv2.polylines(imagen, [np.array(puntos, dtype=np.int32).reshape(-1, 1, 2)], False,
+                      (255, 255, 255), 6)
+    return imagen
+
+
+@pytest.mark.parametrize('radio', [1.25, 0.9])
+@pytest.mark.parametrize('a_la_izquierda', [True, False])
+@pytest.mark.parametrize('linea_vista', ['izq', 'der'])
+def test_con_una_sola_linea_la_curvatura_es_la_del_centro_del_carril(
+        radio, a_la_izquierda, linea_vista):
+    # Pista 2026-12-09: con solo la línea de afuera se informaba su curvatura (menor que la
+    # del centro) y el auto doblaba poco; con solo la de adentro, más, y doblaba de más.
+    # Con una línea tiene que dar casi lo mismo que con las dos (antes difería ~22 %; queda
+    # la diferencia del ajuste de la parábola a cada arco).
+    con_las_dos = detectar(carril_en_arco(radio, a_la_izquierda))
+    con_una = detectar(carril_en_arco(radio, a_la_izquierda, (linea_vista,)))
+    assert con_una.detected is True
+    assert con_una.curvature == pytest.approx(con_las_dos.curvature, rel=0.12)
+    assert con_una.lateral_error_m == pytest.approx(0.0, abs=0.01)
+
+
 # --- limpieza y búsqueda elegidas con probar_imagen (A2-158) -------------------------
 
 def test_sin_bordes_borra_un_borde_entre_dos_pisos_y_deja_la_linea_pintada():
