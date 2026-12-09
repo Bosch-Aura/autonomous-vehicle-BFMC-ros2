@@ -25,8 +25,9 @@ class CurvaturaConfiable:
 
     Se toma solo si es confiable (`tipos.curvatura_confiable`: con el Kalman, según su
     incertidumbre; sin él, con confianza alta, porque con una sola línea la curvatura medida
-    es ruido) y se limita a la curva más cerrada de la pista (`curvature_ff_max`). Entre mediciones confiables se sostiene la última durante
-    `curvature_ff_hold_s`. Guarda las muestras para poder usarlas con retraso.
+    es ruido) y se limita a la curva más cerrada de la pista (`curvature_ff_max`). Entre
+    mediciones confiables se sostiene la última durante `curvature_ff_hold_s`. Guarda las
+    muestras para poder usarlas con retraso.
     """
 
     def __init__(self):

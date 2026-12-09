@@ -9,6 +9,8 @@ comparación entre algoritmos solo cambia el algoritmo:
   endereza, a lost_speed_factor de la velocidad de crucero.
 - Límite físico: si la curva del carril es más cerrada que R_min = L / tan(max_steer_rad)
   (informe, 4.12.1), baja la velocidad a infeasible_curve_speed_factor.
+- Piso de velocidad con giro grande: con |giro| >= turn_min_speed_steer_rad la velocidad
+  no baja de turn_min_speed_mps, para que el motor pueda mover el auto con las ruedas giradas.
 - Forma de la salida: saturación en max_steer_rad, filtro exponencial y límite de
   velocidad de giro.
 
@@ -80,6 +82,7 @@ class ControlLogic:
             velocidad = cfg.cruise_speed_mps * (
                 1.0 - cfg.slowdown_gain * abs(steer) / cfg.max_steer_rad)
         velocidad *= self._factor_curva_imposible(lane)
+        velocidad = self._piso_con_giro(steer, velocidad)
         self._ultimo_giro_usable = steer
         self._ultimo_instante_usable = now
         return ControlOutput(steer, velocidad)
@@ -99,6 +102,20 @@ class ControlLogic:
         if curvatura_confiable(cfg, lane) and abs(lane.curvature) > self.curvatura_maxima():
             return cfg.infeasible_curve_speed_factor
         return 1.0
+
+    def _piso_con_giro(self, steer: float, velocidad: float) -> float:
+        """Con giro grande, sube la velocidad al piso turn_min_speed_mps.
+
+        Con las ruedas giradas el motor necesita más duty para mover el auto: en la prueba del
+        2026-12-09, con 25° sobre la tela y 0,32 m/s (duty ~214) el motor zumbaba y no giraba;
+        a 0,39 m/s (duty ~230) arrancó. Solo sube una velocidad que ya es mayor que 0: un
+        pedido de quedarse quieto se respeta.
+        """
+        cfg = self._config
+        if (cfg.turn_min_speed_mps > 0.0 and velocidad > 0.0
+                and abs(steer) >= cfg.turn_min_speed_steer_rad):
+            return max(velocidad, cfg.turn_min_speed_mps)
+        return velocidad
 
     def _giro_sin_carril(self, now):
         """Giro objetivo sin carril: el último usable durante hold_steer_s, después el centro.

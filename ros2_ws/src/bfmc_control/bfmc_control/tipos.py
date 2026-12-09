@@ -105,6 +105,12 @@ class ControlConfig:
     # la velocidad baja a esta fracción: no hay controlador que la tome, así que se entra más
     # despacio para que el error sea menor. 1 = apagado.
     infeasible_curve_speed_factor: float = 1.0
+    # Piso de velocidad con giro grande (lo inverso de slowdown_gain): con |giro| >=
+    # turn_min_speed_steer_rad [rad], la velocidad no baja de turn_min_speed_mps [m/s]. Con
+    # las ruedas giradas el motor necesita más duty para mover el auto. 0 en
+    # turn_min_speed_mps = apagado.
+    turn_min_speed_mps: float = 0.0
+    turn_min_speed_steer_rad: float = 0.0
     algorithm: str = PID
     pure_pursuit: Optional[PurePursuitConfig] = None
 
@@ -151,6 +157,12 @@ class ControlConfig:
                              'error_shift_tight_kappa_full')
         if not 0.0 < self.infeasible_curve_speed_factor <= 1.0:
             raise ValueError('infeasible_curve_speed_factor debe estar en (0, 1]')
+        if self.turn_min_speed_mps < 0.0 or self.turn_min_speed_steer_rad < 0.0:
+            raise ValueError('turn_min_speed_mps y turn_min_speed_steer_rad no pueden ser '
+                             'negativos')
+        if self.turn_min_speed_mps > 0.0 and self.turn_min_speed_steer_rad > self.max_steer_rad:
+            raise ValueError('turn_min_speed_steer_rad no puede superar max_steer_rad: el giro '
+                             'nunca llegaría al umbral')
         if self.algorithm not in ALGORITMOS:
             raise ValueError('algorithm debe ser uno de: %s' % ', '.join(ALGORITMOS))
         if self.algorithm == PURE_PURSUIT and self.pure_pursuit is None:
