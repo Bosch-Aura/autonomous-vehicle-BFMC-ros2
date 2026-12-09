@@ -111,6 +111,11 @@ class ControlConfig:
     # turn_min_speed_mps = apagado.
     turn_min_speed_mps: float = 0.0
     turn_min_speed_steer_rad: float = 0.0
+    # Tope de giro por lado [rad], en valor absoluto. El auto no avanza con las ruedas más giradas
+    # (prueba del 2026-12-09 a 0,4 m/s sobre la tela: 16° a la izquierda, 18° a la derecha). No
+    # pueden superar max_steer_rad, que queda como la escala del puente. 0 = max_steer_rad.
+    max_steer_left_rad: float = 0.0
+    max_steer_right_rad: float = 0.0
     algorithm: str = PID
     pure_pursuit: Optional[PurePursuitConfig] = None
 
@@ -160,9 +165,14 @@ class ControlConfig:
         if self.turn_min_speed_mps < 0.0 or self.turn_min_speed_steer_rad < 0.0:
             raise ValueError('turn_min_speed_mps y turn_min_speed_steer_rad no pueden ser '
                              'negativos')
-        if self.turn_min_speed_mps > 0.0 and self.turn_min_speed_steer_rad > self.max_steer_rad:
-            raise ValueError('turn_min_speed_steer_rad no puede superar max_steer_rad: el giro '
-                             'nunca llegaría al umbral')
+        for tope in (self.max_steer_left_rad, self.max_steer_right_rad):
+            if not 0.0 <= tope <= self.max_steer_rad:
+                raise ValueError('max_steer_left_rad y max_steer_right_rad deben estar en '
+                                 '[0, max_steer_rad] (0 = max_steer_rad)')
+        if self.turn_min_speed_mps > 0.0 and self.turn_min_speed_steer_rad > min(
+                self.tope_izquierda, self.tope_derecha):
+            raise ValueError('turn_min_speed_steer_rad no puede superar el tope de giro de '
+                             'ningún lado: el giro nunca llegaría al umbral')
         if self.algorithm not in ALGORITMOS:
             raise ValueError('algorithm debe ser uno de: %s' % ', '.join(ALGORITMOS))
         if self.algorithm == PURE_PURSUIT and self.pure_pursuit is None:
@@ -173,3 +183,13 @@ class ControlConfig:
         if self.infeasible_curve_speed_factor < 1.0 and self.pure_pursuit is None:
             raise ValueError('el límite de curvatura necesita wheelbase_m (parámetros de '
                              'pure_pursuit)')
+
+    @property
+    def tope_izquierda(self) -> float:
+        """Giro máximo a la izquierda (positivo) [rad]."""
+        return self.max_steer_left_rad or self.max_steer_rad
+
+    @property
+    def tope_derecha(self) -> float:
+        """Giro máximo a la derecha, en valor absoluto [rad]."""
+        return self.max_steer_right_rad or self.max_steer_rad

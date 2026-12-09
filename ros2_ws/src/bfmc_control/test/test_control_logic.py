@@ -380,6 +380,55 @@ def test_el_piso_vale_para_pure_pursuit():
     assert salida.speed_mps >= 0.4 - 1e-9
 
 
+# --- tope de giro distinto por lado ---------------------------------------------------
+
+# Prueba del 2026-12-09 a 0,4 m/s sobre la tela: el auto avanza hasta 16° a la izquierda y
+# 18° a la derecha. Los topes por lado quedan por debajo del tope general (0,5 en BASE).
+TOPES = {'max_steer_left_rad': 0.26, 'max_steer_right_rad': 0.3}
+
+
+def test_a_la_izquierda_el_giro_no_pasa_su_tope():
+    salida = logica(kp=100.0, **TOPES).update(carril(lateral=1.0), now=0.0)
+    assert salida.steering_rad == pytest.approx(0.26)
+
+
+def test_a_la_derecha_el_giro_no_pasa_su_tope():
+    salida = logica(kp=100.0, **TOPES).update(carril(lateral=-1.0), now=0.0)
+    assert salida.steering_rad == pytest.approx(-0.3)
+
+
+def test_un_giro_dentro_de_los_topes_no_cambia():
+    assert logica(**TOPES).update(carril(lateral=0.2), now=0.0).steering_rad == pytest.approx(0.2)
+    assert logica(**TOPES).update(carril(lateral=-0.2), now=0.0).steering_rad == pytest.approx(
+        -0.2)
+
+
+def test_los_topes_en_cero_usan_el_tope_general():
+    salida = logica(kp=100.0, max_steer_left_rad=0.0).update(carril(lateral=1.0), now=0.0)
+    assert salida.steering_rad == pytest.approx(BASE['max_steer_rad'])
+
+
+def test_sin_carril_el_giro_sostenido_tampoco_pasa_el_tope():
+    control = logica(kp=100.0, hold_steer_s=1.0, **TOPES)
+    control.update(carril(lateral=1.0), now=0.0)
+    salida = control.update(carril(detectado=False), now=0.1)
+    assert salida.steering_rad == pytest.approx(0.26)
+
+
+def test_la_curvatura_maxima_es_la_del_tope_de_cada_lado():
+    control = logica(pure_pursuit=PP, **TOPES)
+    assert control.curvatura_maxima(1.0) == pytest.approx(math.tan(0.26) / PP.wheelbase_m)
+    assert control.curvatura_maxima(-1.0) == pytest.approx(math.tan(0.3) / PP.wheelbase_m)
+
+
+def test_con_los_topes_por_lado_el_piso_de_velocidad_aplica_en_los_dos_lados():
+    piso = {**TOPES, 'cruise_speed_mps': 0.3, 'turn_min_speed_mps': 0.4,
+            'turn_min_speed_steer_rad': 0.17}
+    for lateral in (1.0, -1.0):
+        salida = logica(kp=100.0, **piso).update(carril(lateral=lateral), now=0.0)
+        assert salida.speed_mps == pytest.approx(0.4)
+
+
 # --- validación de la configuración ---------------------------------------------------
 
 @pytest.mark.parametrize('cambio', [
@@ -404,6 +453,11 @@ def test_el_piso_vale_para_pure_pursuit():
     {'turn_min_speed_mps': -0.1},
     {'turn_min_speed_steer_rad': -0.1},
     {'turn_min_speed_mps': 0.4, 'turn_min_speed_steer_rad': 0.6},
+    {'max_steer_left_rad': -0.1},
+    {'max_steer_right_rad': -0.1},
+    {'max_steer_left_rad': 0.6},
+    {'max_steer_right_rad': 0.6},
+    {'turn_min_speed_mps': 0.4, 'turn_min_speed_steer_rad': 0.3, 'max_steer_left_rad': 0.26},
 ])
 def test_una_configuracion_invalida_se_rechaza(cambio):
     with pytest.raises(ValueError):
