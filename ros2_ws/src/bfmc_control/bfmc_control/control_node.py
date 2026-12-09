@@ -1,7 +1,9 @@
 """Nodo ROS2 de bfmc_control: conecta el estado del carril con la lógica de control."""
+import math
+
 from ackermann_msgs.msg import AckermannDriveStamped
 from bfmc_control.control_logic import (
-    ControlConfig, ControlLogic, LaneInput,
+    ControlConfig, ControlLogic, curvatura_confiable, LaneInput,
 )
 from bfmc_control.pure_pursuit import PurePursuitConfig
 from bfmc_interfaces.msg import LaneState
@@ -16,6 +18,7 @@ PARAMETROS_DE_LA_LOGICA = (
     'max_steer_rad', 'max_steer_rate_rad_s', 'filter_alpha', 'min_confidence',
     'cruise_speed_mps', 'lost_speed_factor', 'slowdown_gain', 'max_dt_s', 'hold_steer_s',
     'curvature_ff_gain', 'curvature_ff_min_confidence', 'curvature_ff_max', 'curvature_ff_hold_s',
+    'curvature_ff_max_std',
     'turn_delay_m', 'error_shift_m', 'infeasible_curve_speed_factor',
     'error_shift_tight_m', 'error_shift_tight_kappa_start', 'error_shift_tight_kappa_full',
 )
@@ -25,6 +28,10 @@ PARAMETROS_DE_PURE_PURSUIT = (
     'lookahead_gain_s', 'max_lateral_accel_mps2', 'speed_min_factor',
     'lookahead_curve_m', 'lookahead_curve_kappa',
 )
+
+# Nombres de los modos de LaneState, para el log.
+MODOS = {LaneState.MODE_TWO_LINES: 'DOS', LaneState.MODE_ONE_LINE: 'UNA',
+         LaneState.MODE_PREDICTED: 'PRED', LaneState.MODE_LOST: 'PERD'}
 
 
 class ControlNode(Node):
@@ -49,8 +56,10 @@ class ControlNode(Node):
         for nombre in PARAMETROS_DE_LA_LOGICA + PARAMETROS_DE_PURE_PURSUIT:
             self.declare_parameter(nombre, Parameter.Type.DOUBLE)
         self.declare_parameter('algorithm', Parameter.Type.STRING)
+        self.declare_parameter('curvature_log_period_s', Parameter.Type.DOUBLE)
 
         self._frame_id = self.get_parameter('frame_id').value
+        self._periodo_registro_s = self.get_parameter('curvature_log_period_s').value
         self._logic = ControlLogic(self._configuracion())
 
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
@@ -90,16 +99,17 @@ class ControlNode(Node):
 
     def _on_lane(self, msg: LaneState):
         now = self.get_clock().now()
-        salida = self._logic.update(
-            LaneInput(
-                detected=msg.detected,
-                lateral_error_m=msg.lateral_error_m,
-                heading_error_rad=msg.heading_error_rad,
-                confidence=msg.confidence,
-                curvature=msg.curvature,
-                reference_distance_m=msg.reference_distance_m,
-            ),
-            now.nanoseconds / 1e9)
+        carril = LaneInput(
+            detected=msg.detected,
+            lateral_error_m=msg.lateral_error_m,
+            heading_error_rad=msg.heading_error_rad,
+            confidence=msg.confidence,
+            curvature=msg.curvature,
+            reference_distance_m=msg.reference_distance_m,
+            curvature_std=msg.curvature_std,
+        )
+        salida = self._logic.update(carril, now.nanoseconds / 1e9)
+        self._registrar_curvatura(msg, carril, salida)
 
         comando = AckermannDriveStamped()
         # El instante de la imagen, no el de ahora: así /cmd/drive dice de cuándo es el dato
@@ -109,6 +119,24 @@ class ControlNode(Node):
         comando.drive.steering_angle = salida.steering_rad
         comando.drive.speed = salida.speed_mps
         self._publisher.publish(comando)
+
+    def _registrar_curvatura(self, msg: LaneState, carril: LaneInput, salida) -> None:
+        """Deja en el log la curvatura, su incertidumbre y el giro, cada curvature_log_period_s.
+
+        Para ver en pista con qué incertidumbre llega la curvatura en cada curva, si el
+        término de curvatura la tomó y cuánto giró el auto. 0 = no registra.
+        """
+        if self._periodo_registro_s <= 0.0:
+            return
+        tomada = curvatura_confiable(self._logic.config, carril)
+        self.get_logger().info(
+            'curvatura: modo=%s lineas=%s%s kappa=%+.2f 1/m std=%.2f 1/m conf=%.2f '
+            'tomada=%s giro=%+.1f grados v=%.2f m/s' % (
+                MODOS.get(msg.mode, msg.mode), 'L' if msg.left_valid else '-',
+                'R' if msg.right_valid else '-', msg.curvature, msg.curvature_std,
+                msg.confidence, 'si' if tomada else 'no', math.degrees(salida.steering_rad),
+                salida.speed_mps),
+            throttle_duration_sec=self._periodo_registro_s)
 
 
 def main(args=None):

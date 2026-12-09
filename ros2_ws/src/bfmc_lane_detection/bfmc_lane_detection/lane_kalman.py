@@ -71,6 +71,11 @@ class LaneKalman:
         """Desviación estándar del desvío lateral [m]: qué tan seguro está el filtro."""
         return float(np.sqrt(self._p[0, 0]))
 
+    @property
+    def curvatura_std(self) -> float:
+        """Desviación estándar de la curvatura [1/m]: qué tan segura es la estimada."""
+        return float(np.sqrt(self._p[2, 2]))
+
     def reiniciar(self, medicion: Sequence[float], dos_lineas: bool) -> None:
         """Arranca de cero con la medición: el estado es ella y la incertidumbre, su R."""
         self._x = np.asarray(medicion, dtype=np.float64).copy()

@@ -3,6 +3,8 @@
 Las mediciones son secuencias sintéticas generadas acá: constantes, con ruido, con un salto
 aislado y con huecos, a 30 cuadros por segundo.
 """
+import math
+
 from bfmc_lane_detection.lane_detection_logic import LaneResult
 from bfmc_lane_detection.lane_kalman import LaneKalman
 from bfmc_lane_detection.lane_tracker import (
@@ -222,3 +224,32 @@ def test_una_medicion_descartada_no_se_guarda_para_buscar_cerca():
     tracker.update(LaneResult(True, -0.38, 0.0, 1.0, False, left_valid=True, right_valid=True,
                               left_fit=vecino[0], right_fit=vecino[1]), instante, 0.3)
     assert tracker.previas(instante) == buenas
+
+
+# --- incertidumbre de la curvatura (A2-158) ------------------------------------------------
+
+def test_sin_filtro_la_incertidumbre_de_la_curvatura_es_nan():
+    assert math.isnan(LaneTracker(0.3).update(medicion(0.0, kappa=1.0), 10.0).curvature_std)
+
+
+def test_la_incertidumbre_de_la_curvatura_crece_con_una_linea_y_mas_al_predecir():
+    tracker = tracker_con_filtro(timeout_s=1.0)
+    t = 10.0
+    for _ in range(90):
+        t += DT
+        dos = tracker.update(medicion(0.0, kappa=1.5), t, 0.3).curvature_std
+    for _ in range(90):
+        t += DT
+        una = tracker.update(medicion(0.0, kappa=1.5, dos=False), t, 0.3).curvature_std
+    for _ in range(15):
+        t += DT
+        predicho = tracker.update(SIN_LINEAS, t, 0.3)
+    assert predicho.mode == MODE_PREDICTED
+    assert dos < una < 0.4 < predicho.curvature_std
+
+
+def test_perdido_la_incertidumbre_de_la_curvatura_es_nan():
+    tracker = tracker_con_filtro()
+    tracker.update(medicion(0.0), 10.0, 0.3)
+    estado = tracker.update(SIN_LINEAS, 11.0, 0.3)
+    assert estado.mode == MODE_LOST and math.isnan(estado.curvature_std)

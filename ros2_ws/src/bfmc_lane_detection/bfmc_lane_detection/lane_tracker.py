@@ -60,6 +60,8 @@ class TrackedLane:
     intersection_detected: bool
     left_valid: bool
     right_valid: bool
+    # Desviación estándar de la curvatura según el filtro [1/m]; NaN sin filtro o perdido.
+    curvature_std: float = math.nan
 
 
 class LaneTracker:
@@ -215,7 +217,7 @@ class LaneTracker:
         if modo == MODE_LOST or not filtro.inicializado:
             return self._perdido(medicion)
         confianza = max(0.0, 1.0 - filtro.desvio_std_m / self._max_std_m)
-        return self._estado(modo, filtro.estado, confianza, medicion)
+        return self._estado(modo, filtro.estado, confianza, medicion, filtro.curvatura_std)
 
     def _reiniciar(self, z, dos_lineas: bool) -> None:
         self._kalman.reiniciar(z, dos_lineas)
@@ -227,9 +229,10 @@ class LaneTracker:
                            actual.intersection_detected, False, False)
 
     @staticmethod
-    def _estado(modo, valores: tuple, confianza: float, actual: LaneResult) -> TrackedLane:
+    def _estado(modo, valores: tuple, confianza: float, actual: LaneResult,
+                curvatura_std: float = math.nan) -> TrackedLane:
         # La intersección y la validez de las líneas son siempre las de la imagen actual.
         desvio, rumbo, curvatura = valores
         return TrackedLane(modo, True, desvio, rumbo, curvatura, confianza,
                            actual.intersection_detected, actual.left_valid,
-                           actual.right_valid)
+                           actual.right_valid, curvatura_std)

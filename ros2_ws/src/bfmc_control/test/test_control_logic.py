@@ -222,6 +222,41 @@ def test_con_una_sola_linea_no_se_toma_la_curvatura():
     assert logica(**FF).update(curva(1.0, confianza=0.5), now=0.0).steering_rad == 0.0
 
 
+def curva_con_filtro(kappa, std, confianza=0.89):
+    return LaneInput(detected=True, lateral_error_m=0.0, heading_error_rad=0.0,
+                     confidence=confianza, curvature=kappa, curvature_std=std)
+
+
+FF_KALMAN = {**FF, 'curvature_ff_max_std': 0.4}
+
+
+def test_con_filtro_una_linea_con_curvatura_segura_se_toma():
+    # Prueba del 2026-12-08: una línea da confianza 0,89 y la curvatura se ignoraba.
+    salida = logica(**FF_KALMAN).update(curva_con_filtro(1.0, std=0.3), now=0.0)
+    assert salida.steering_rad == pytest.approx(math.atan(0.25 * 1.0))
+
+
+def test_con_filtro_una_curvatura_incierta_no_se_toma():
+    salida = logica(**FF_KALMAN).update(curva_con_filtro(1.0, std=0.5, confianza=1.0), now=0.0)
+    assert salida.steering_rad == 0.0
+
+
+def test_sin_filtro_decide_la_confianza_aunque_haya_max_std():
+    salida = logica(**FF_KALMAN).update(curva(1.0, confianza=0.5), now=0.0)
+    assert salida.steering_rad == 0.0
+
+
+def test_con_max_std_en_cero_decide_la_confianza_como_antes():
+    salida = logica(**FF).update(curva_con_filtro(1.0, std=0.1), now=0.0)
+    assert salida.steering_rad == 0.0
+
+
+def test_con_filtro_la_curva_imposible_tambien_usa_la_incertidumbre():
+    control = logica(**{**FF_KALMAN, 'curvature_ff_gain': 0.0, 'curvature_ff_max': 10.0,
+                        'infeasible_curve_speed_factor': 0.5})
+    assert control.update(curva_con_filtro(5.0, std=0.3), now=0.0).speed_mps == pytest.approx(0.5)
+
+
 def test_la_ultima_curvatura_confiable_se_sostiene_y_despues_se_olvida():
     control = logica(**FF)
     control.update(curva(1.0), now=0.0)
@@ -278,6 +313,7 @@ def test_al_girar_al_maximo_la_velocidad_baja_segun_la_ganancia():
     {'curvature_ff_min_confidence': 1.5},
     {'curvature_ff_max': 0.0},
     {'curvature_ff_hold_s': -0.1},
+    {'curvature_ff_max_std': -0.1},
     {'cruise_speed_mps': -1.0},
 ])
 def test_una_configuracion_invalida_se_rechaza(cambio):

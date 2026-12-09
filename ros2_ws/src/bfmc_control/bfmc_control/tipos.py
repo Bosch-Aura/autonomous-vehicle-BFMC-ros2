@@ -5,6 +5,7 @@ Viven aparte para que la lógica común (control_logic.py) y los algoritmos de g
 bfmc_interfaces): unidades SI, y un error o un ángulo positivo es hacia la izquierda.
 """
 from dataclasses import dataclass
+import math
 from typing import Optional
 
 from bfmc_control.pure_pursuit import PurePursuitConfig
@@ -27,6 +28,26 @@ class LaneInput:
     confidence: float
     curvature: float = 0.0               # [1/m], positiva a la izquierda (lo usa Pure Pursuit)
     reference_distance_m: float = 0.0    # del pie de la cámara al punto donde se midió
+    curvature_std: float = math.nan      # [1/m] incertidumbre del Kalman; NaN si no hay filtro
+
+
+def curvatura_confiable(cfg: 'ControlConfig', lane: LaneInput) -> bool:
+    """Si la curvatura de `lane` se puede usar (término de curvatura, curva imposible).
+
+    Con el filtro de Kalman y curvature_ff_max_std > 0, manda la incertidumbre de la propia
+    curvatura: el filtro ya promedia el ruido de una sola línea, y su desviación estándar
+    (~0,2 1/m con dos líneas, ~0,3 con una) sube rápido cuando solo predice. La confianza
+    del mensaje sale de la incertidumbre del desvío: con una línea queda en ~0,89, justo
+    debajo del 0,9 de curvature_ff_min_confidence, y el término de curvatura se apagaba al
+    entrar en cada curva cerrada (prueba del 2026-12-08: el auto se abría y chocaba la línea
+    de afuera). Sin filtro (curvature_std NaN) o con curvature_ff_max_std en 0, decide la
+    confianza, como antes.
+    """
+    if not math.isfinite(lane.curvature):
+        return False
+    if cfg.curvature_ff_max_std > 0.0 and math.isfinite(lane.curvature_std):
+        return lane.curvature_std <= cfg.curvature_ff_max_std
+    return lane.confidence >= cfg.curvature_ff_min_confidence
 
 
 @dataclass(frozen=True)
@@ -61,6 +82,10 @@ class ControlConfig:
     curvature_ff_min_confidence: float = 1.0  # confianza mínima para tomar la curvatura medida
     curvature_ff_max: float = 1.0        # [1/m] tope de la curvatura que se usa
     curvature_ff_hold_s: float = 0.0     # [s] cuánto se sigue usando la última curvatura confiable
+    # Con el filtro de Kalman de lane_detection: la curvatura se toma si su desviación estándar
+    # (curvature_std) es a lo sumo esto [1/m], con una o dos líneas. 0 = no se mira y decide
+    # curvature_ff_min_confidence (como antes). Sin filtro (curvature_std NaN), también.
+    curvature_ff_max_std: float = 0.0
     # Espera antes de doblar [m]: la curvatura se mide delante del auto y el término de
     # curvatura dobla apenas la ve. Con turn_delay_m > 0 ese término se retrasa
     # turn_delay_m / v, el tiempo que el auto tarda en avanzar esa distancia. El giro en la
@@ -114,6 +139,8 @@ class ControlConfig:
             raise ValueError('curvature_ff_min_confidence debe estar en [0, 1]')
         if self.curvature_ff_max <= 0.0:
             raise ValueError('curvature_ff_max debe ser positivo')
+        if self.curvature_ff_max_std < 0.0:
+            raise ValueError('curvature_ff_max_std no puede ser negativo')
         if not 0.0 <= self.turn_delay_m <= 0.5 or not 0.0 <= self.error_shift_m <= 0.5:
             raise ValueError('turn_delay_m y error_shift_m deben estar en [0, 0,5] m')
         if not 0.0 <= self.error_shift_tight_m <= 0.5:

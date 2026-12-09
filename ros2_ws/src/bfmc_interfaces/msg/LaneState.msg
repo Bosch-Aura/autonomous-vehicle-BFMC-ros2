@@ -29,6 +29,11 @@ float32 heading_error_rad
 # Curvatura del centro del carril [1/m]. Positiva: el carril dobla hacia la izquierda.
 float32 curvature
 
+# Desviación estándar de `curvature` según el filtro de Kalman [1/m]: qué tan segura es.
+# Con dos líneas ~0,2; con una ~0,3; sube rápido mientras el filtro solo predice. NaN si el
+# filtro está apagado (kalman_enabled: false) o en MODE_LOST.
+float32 curvature_std
+
 # Dónde se midieron desvío, rumbo y curvatura: distancia hacia adelante desde el pie de la
 # cámara [m]. No es el auto: quien use el estado en otro punto tiene que trasladarlo.
 float32 reference_distance_m

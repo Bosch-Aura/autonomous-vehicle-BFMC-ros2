@@ -10,10 +10,9 @@ línea en REGISTRO (algoritmos/__init__.py) y su nombre en tipos.ALGORITMOS.
 """
 from abc import ABC, abstractmethod
 from collections import deque
-import math
 from typing import Tuple
 
-from bfmc_control.tipos import ControlConfig, LaneInput
+from bfmc_control.tipos import ControlConfig, curvatura_confiable, LaneInput
 
 
 def limitar(valor: float, maximo: float) -> float:
@@ -24,10 +23,9 @@ def limitar(valor: float, maximo: float) -> float:
 class CurvaturaConfiable:
     """La curvatura del carril que se puede usar, con su historia.
 
-    Con una sola línea la curvatura medida es ruido (desvío estándar 1,24 1/m contra 0,41 con
-    dos, grabación del 2026-11-08), así que solo se toma con confianza alta
-    (`curvature_ff_min_confidence`) y se limita a la curva más cerrada de la pista
-    (`curvature_ff_max`). Entre mediciones confiables se sostiene la última durante
+    Se toma solo si es confiable (`tipos.curvatura_confiable`: con el Kalman, según su
+    incertidumbre; sin él, con confianza alta, porque con una sola línea la curvatura medida
+    es ruido) y se limita a la curva más cerrada de la pista (`curvature_ff_max`). Entre mediciones confiables se sostiene la última durante
     `curvature_ff_hold_s`. Guarda las muestras para poder usarlas con retraso.
     """
 
@@ -44,7 +42,7 @@ class CurvaturaConfiable:
         """Toma la medición si es confiable y devuelve la curvatura vigente (0 si no hay)."""
         if self.muestras and self.muestras[-1][0] > now:
             self.reiniciar()    # el reloj volvió atrás (otra grabación)
-        if lane.confidence >= cfg.curvature_ff_min_confidence and math.isfinite(lane.curvature):
+        if curvatura_confiable(cfg, lane):
             self._valor = limitar(lane.curvature, cfg.curvature_ff_max)
             self._instante = now
             self.muestras.append((now, self._valor))

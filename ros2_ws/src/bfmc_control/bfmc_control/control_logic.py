@@ -23,7 +23,7 @@ import math
 from bfmc_control import algoritmos
 from bfmc_control.algoritmos.base import limitar
 from bfmc_control.tipos import (  # noqa: F401 (se reexportan: los usan el nodo y los tests)
-    ALGORITMOS, ControlConfig, ControlOutput, LaneInput, PID, PURE_PURSUIT,
+    ALGORITMOS, ControlConfig, ControlOutput, curvatura_confiable, LaneInput, PID, PURE_PURSUIT,
 )
 
 
@@ -95,9 +95,8 @@ class ControlLogic:
         cfg = self._config
         if cfg.infeasible_curve_speed_factor >= 1.0:
             return 1.0
-        # Solo con la curvatura confiable: con una línea es ruido y frenaría en las rectas.
-        if (lane.confidence >= cfg.curvature_ff_min_confidence and math.isfinite(lane.curvature)
-                and abs(lane.curvature) > self.curvatura_maxima()):
+        # Solo con la curvatura confiable: si es ruido, frenaría en las rectas.
+        if curvatura_confiable(cfg, lane) and abs(lane.curvature) > self.curvatura_maxima():
             return cfg.infeasible_curve_speed_factor
         return 1.0
 

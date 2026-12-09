@@ -34,6 +34,7 @@ El encabezado del resultado es el de la imagen, así quien lo consume sabe de qu
 | `lateral_error_m` | Positivo si el centro del carril queda a la **izquierda** del auto |
 | `heading_error_rad` | Positivo si el carril sigue hacia la **izquierda** |
 | `curvature` | [1/m] del centro del carril; positiva si dobla hacia la **izquierda** |
+| `curvature_std` | [1/m] desviación estándar de `curvature` según el Kalman (~0,2 con dos líneas, ~0,3 con una, sube al predecir); NaN sin filtro o en PERDIDO. `bfmc_control` la usa para decidir si toma la curvatura |
 | `reference_distance_m` | Dónde se midieron desvío, rumbo y curvatura: distancia desde el pie de la cámara (`calib_forward_near_m + reference_row_fraction × largo de la vista`). No es el auto |
 | `mode` | `MODE_TWO_LINES`, `MODE_ONE_LINE`, `MODE_PREDICTED` o `MODE_LOST` (ver "Chequeos y fallback") |
 | `left_valid`, `right_valid` | Si cada línea pasó sus chequeos en esta imagen |

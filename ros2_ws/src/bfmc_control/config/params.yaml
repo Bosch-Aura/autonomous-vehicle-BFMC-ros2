@@ -43,12 +43,22 @@ control:
 
     # Término de curvatura del PID: se suma curvature_ff_gain * atan(wheelbase_m * curvatura).
     # El PID solo miraba desvío y rumbo y se quedaba corto en las curvas (grabación 2026-11-08).
-    # Con una línea la curvatura es ruido (desvío estándar 1,24 1/m contra 0,41 con dos), así
-    # que solo se toma con dos líneas y se sostiene la última entre mediciones. 0 = sin término.
+    # Medida sin filtro, con una línea la curvatura es ruido (desvío estándar 1,24 1/m contra 0,41
+    # con dos). Con el Kalman de lane_detection decide su incertidumbre (curvature_std del
+    # LaneState): se toma si es a lo sumo curvature_ff_max_std, con una o dos líneas. Sin filtro
+    # (curvature_std NaN) o con curvature_ff_max_std en 0, decide curvature_ff_min_confidence.
+    # Entre mediciones confiables se sostiene la última. 0 en curvature_ff_gain = sin término.
     curvature_ff_gain: 0.7             # [asumido: en el bag, 0,7 lleva la entrada de curva de 9° a ~25° y suma ~1° en recta]
-    curvature_ff_min_confidence: 0.9   # [0, 1] dos líneas dan confianza 1, una sola 0,5
+    # Prueba del 2026-12-08: con el filtro, una línea da confianza ~0,89 (sale de la incertidumbre
+    # del desvío) y con 0,9 acá el término se apagaba justo al entrar a cada curva cerrada (solo
+    # se ve la línea de afuera): el auto se abría y chocaba. Por eso decide curvature_ff_max_std.
+    curvature_ff_max_std: 0.4          # [1/m] el filtro da ~0,2 con dos líneas, ~0,3 con una y >0,4 tras 0,25 s solo prediciendo
+    curvature_ff_min_confidence: 0.9   # [0, 1] solo sin filtro: dos líneas dan confianza 1, una sola 0,5
     curvature_ff_max: 2.2              # [1/m] centro de la curva más cerrada ~0,46 m (ver min_curve_radius_m de lane_detection)
     curvature_ff_hold_s: 0.5           # [s] [asumido]
+    # Log de la curvatura (modo, kappa, su incertidumbre curvature_std, si se tomó y el giro) cada
+    # tanto, para ver en pista con qué incertidumbre dobla. 0 = no registra.
+    curvature_log_period_s: 0.2        # [s]
 
     # Espera antes de doblar. El carril se mide a ~0,58 m delante del eje trasero y la curvatura
     # sale de toda la vista, así que el auto dobla antes de llegar a la curva. turn_delay_m retrasa

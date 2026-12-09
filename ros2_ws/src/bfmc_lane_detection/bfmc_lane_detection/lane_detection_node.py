@@ -693,6 +693,7 @@ class LaneDetectionNode(Node):
         estado.lateral_error_m = carril.lateral_error_m
         estado.heading_error_rad = carril.heading_error_rad
         estado.curvature = carril.curvature
+        estado.curvature_std = carril.curvature_std
         # La fila de medición, en metros desde el pie de la cámara: el borde de abajo de la
         # vista más la fracción hacia adelante.
         estado.reference_distance_m = (
