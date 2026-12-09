@@ -317,3 +317,20 @@ def test_al_destruir_el_nodo_frena_y_desarma(ros):
     nodo.destroy_node()
     assert puerto.tramas()[-2:] == ['C:SET_SPEED:0', 'M:SYS_DISARM:0']
     assert puerto.cerrado
+
+
+def test_cada_linea_del_esp32_se_publica_tal_cual_en_el_log(entorno):
+    from std_msgs.msg import String
+    recibidas = []
+    entorno.auxiliar.create_subscription(
+        String, entorno.nodo.get_parameter('esp32_log_topic').value,
+        lambda m: recibidas.append(m.data), 10)
+
+    def avisar():
+        entorno.puerto.por_leer += b'[Control] started\nEVENT:CMD_REJECTED:SET_SPEED:SYS_STOP\n'
+
+    assert entorno.esperar(
+        lambda: '[Control] started' in recibidas
+        and 'EVENT:CMD_REJECTED:SET_SPEED:SYS_STOP' in recibidas, avisar)
+    assert entorno.esperar(lambda: any(e.reject_count >= 1 for e in entorno.estados))
+    assert [e for e in entorno.estados if e.reject_count][-1].last_reject == 'SET_SPEED:SYS_STOP'

@@ -12,9 +12,12 @@ Hablar con el ESP32. **No decide** nada: reenvía lo que decide `bfmc_decision` 
 |---|---|---|---|---|
 | Se suscribe | `cmd_topic` | `/cmd/drive` | `ackermann_msgs/AckermannDriveStamped` | Comando final (m/s y rad) |
 | Publica | `status_topic` | `/hardware/status` | `bfmc_interfaces/HardwareStatus` | Enlace vivo, si el ESP32 está en FAULT (`watchdog_tripped`) y si está detenido por un obstáculo (`obstacle_stop`, `obstacle_distance_m`) |
+| Publica | `esp32_log_topic` | `/hardware/esp32_log` | `std_msgs/String` | Cada línea que manda el ESP32, tal cual (EVENT y log), aunque el puente no la entienda. Sirve para grabar todo lo que pasó |
 | Servicio | `arm_service` | `/hardware/arm` | `std_srvs/Trigger` | Rearma el ESP32 después de un FAULT |
 | Servicio | `stop_service` | `/hardware/stop` | `std_srvs/SetBool` | `true`: detener (STOPPED). `false`: arrancar |
 | Servicio | `obstacle_reset_service` | `/hardware/obstacle_reset` | `std_srvs/Trigger` | Suelta a mano el bloqueo por obstáculo (`M:OBSTACLE_RESET:0`) |
+
+**Registro.** Además de `obstacle_stop` y el estado, `/hardware/status` trae lo aplicado por el ESP32 (`speed_pwm`, `steer_angle`, `held_pwm`), por qué está en STOPPED (`stopped_by`), la última velocidad rechazada (`last_reject`, `reject_count`), si el puente manda 0 por comando vencido (`cmd_stale`, `cmd_age_s`, `stale_count`) y lo que mandó en el último ciclo (`commanded_duty`, `commanded_servo`). En el log del nodo queda una línea por cada evento que explica una frenada: `CMD_REJECTED`, `STOPPED_BY`, `OBSTACLE_HOLD`/`RESUMED`, watchdog, E-STOP, `BRAKE_NOW`, las líneas `[Control] >>>`, `[Supervisor] watchdog` y `[LinkRx]`, y el cambio entre comando vigente y vencido.
 
 El ultrasónico lo maneja el propio ESP32: frena solo ante un obstáculo y avisa con `OBSTACLE_DETECTED:<cm>` y `OBSTACLE_CLEARED`. Este nodo **no publica** `/hardware/ultrasonic`; informa el obstáculo y si el sensor está sin lecturas (`ultrasonic_silent`) en `/hardware/status`.
 

@@ -20,6 +20,7 @@ hardware_bridge:
     status_topic: /hardware/status
     status_frame_id: base_link
     status_rate_hz: 2.0                # [Hz] frecuencia de /hardware/status
+    esp32_log_topic: /hardware/esp32_log  # std_msgs/String: cada línea que manda el ESP32, tal cual (EVENT y log)
     arm_service: /hardware/arm         # std_srvs/Trigger: rearma el ESP32 después de un FAULT
     stop_service: /hardware/stop       # std_srvs/SetBool: true detiene (STOPPED), false vuelve a arrancar
     obstacle_reset_service: /hardware/obstacle_reset  # std_srvs/Trigger: suelta a mano el bloqueo por obstáculo

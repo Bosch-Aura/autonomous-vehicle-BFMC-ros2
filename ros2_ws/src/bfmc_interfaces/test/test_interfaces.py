@@ -76,6 +76,17 @@ def test_hardware_status_expone_enlace_fault_obstaculo_sensor_y_estado():
         'obstacle_distance_m': 'float',
         'ultrasonic_silent': 'boolean',
         'esp32_state': 'string',
+        'speed_pwm': 'uint16',
+        'steer_angle': 'uint16',
+        'held_pwm': 'uint16',
+        'stopped_by': 'string',
+        'last_reject': 'string',
+        'reject_count': 'uint32',
+        'cmd_stale': 'boolean',
+        'cmd_age_s': 'float',
+        'stale_count': 'uint32',
+        'commanded_duty': 'uint16',
+        'commanded_servo': 'uint16',
     }
 
 

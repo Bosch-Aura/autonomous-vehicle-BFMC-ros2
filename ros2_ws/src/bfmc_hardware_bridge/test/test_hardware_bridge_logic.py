@@ -615,3 +615,124 @@ def test_el_destrabe_a_mano_se_reintenta_hasta_la_confirmacion():
 def test_una_configuracion_invalida_se_rechaza(cambios):
     with pytest.raises(ValueError):
         logica(**cambios)
+
+
+# --- registro de lo que informa el ESP32 (A2-158) ----------------------------------------
+
+def avisos(logic):
+    return logic.take_notices()
+
+
+def test_la_velocidad_rechazada_se_registra_con_su_motivo_y_se_cuenta():
+    logic = lista_para_andar()
+    avisos(logic)
+    recibir(logic, 1.0, 'EVENT:CMD_REJECTED:SET_SPEED:SYS_STOP',
+            'EVENT:CMD_REJECTED:SET_SPEED:DISARMED')
+    estado = logic.state(1.0)
+    assert estado.last_reject == 'SET_SPEED:DISARMED'
+    assert estado.reject_count == 2
+    assert [texto for _, texto in avisos(logic)] == [
+        'ESP32 rechazó SET_SPEED:SYS_STOP', 'ESP32 rechazó SET_SPEED:DISARMED']
+
+
+def test_stopped_by_se_guarda_y_se_borra_al_volver_a_running():
+    logic = lista_para_andar()
+    recibir(logic, 1.0, 'EVENT:STATE_CHANGED:STOPPED', 'EVENT:STOPPED_BY:SYS_STOP')
+    assert logic.state(1.0).stopped_by == 'SYS_STOP'
+    assert ('info', 'ESP32 en STOPPED por SYS_STOP') in avisos(logic)
+    recibir(logic, 2.0, 'EVENT:STATE_CHANGED:RUNNING')
+    assert logic.state(2.0).stopped_by == ''
+
+
+def test_lo_aplicado_por_el_esp32_se_guarda_sin_avisar():
+    logic = lista_para_andar()
+    avisos(logic)
+    recibir(logic, 1.0, 'EVENT:CMD_EXECUTED:SET_SPEED:214', 'EVENT:CMD_EXECUTED:SET_STEER:150')
+    estado = logic.state(1.0)
+    assert (estado.speed_pwm, estado.steer_angle) == (214, 150)
+    assert avisos(logic) == []
+
+
+def test_la_retencion_por_obstaculo_guarda_la_velocidad_y_la_suelta():
+    logic = lista_para_andar()
+    avisos(logic)
+    recibir(logic, 1.0, 'EVENT:OBSTACLE_HOLD:214')
+    assert logic.state(1.0).held_pwm == 214
+    assert avisos(logic)[0][0] == 'warn'
+    recibir(logic, 2.0, 'EVENT:OBSTACLE_RESUMED:214')
+    assert logic.state(2.0).held_pwm == 0
+    assert avisos(logic)[0][0] == 'info'
+
+
+def test_el_status_informa_la_velocidad_aplicada_y_la_retenida():
+    logic = lista_para_andar()
+    recibir(logic, 1.0, 'EVENT:STATUS:STOPPED:SYS_STOP=0:OBSTACLE=1:SPEED=0:HELD=230')
+    estado = logic.state(1.0)
+    assert (estado.speed_pwm, estado.held_pwm) == (0, 230)
+
+
+@pytest.mark.parametrize('evento, nivel', [
+    ('EVENT:WATCHDOG_RECOVERED', 'info'),
+    ('EVENT:ESTOP_RELEASED', 'info'),
+    ('EVENT:WATCHDOG_TIMEOUT', 'warn'),
+    ('EVENT:ESTOP_TRIGGERED:GPIO', 'warn'),
+    ('EVENT:CMD_EXECUTED:BRAKE_NOW', 'warn'),
+    ('EVENT:FATAL:TASK_CREATE_FAILED:control', 'warn'),
+])
+def test_los_eventos_de_seguridad_se_registran(evento, nivel):
+    logic = lista_para_andar()
+    avisos(logic)
+    recibir(logic, 1.0, evento)
+    registrados = avisos(logic)
+    assert len(registrados) == 1 and registrados[0][0] == nivel
+
+
+@pytest.mark.parametrize('linea', [
+    '[Control] >>> MOTOR FRENADO por obstaculo (velocidad 214 -> 0)',
+    '[Supervisor] watchdog: heartbeat age 412 ms',
+    '[LinkRx] line overflow, dropped',
+])
+def test_las_lineas_de_log_que_explican_una_frenada_se_registran(linea):
+    logic = lista_para_andar()
+    avisos(logic)
+    assert logic.on_serial_line(linea, 1.0) is None
+    assert avisos(logic) == [(avisos_nivel(linea), 'ESP32: %s' % linea)]
+
+
+def avisos_nivel(linea):
+    return 'warn' if '>>>' in linea or 'overflow' in linea else 'info'
+
+
+def test_el_resto_del_log_del_esp32_no_se_registra():
+    logic = lista_para_andar()
+    avisos(logic)
+    logic.on_serial_line('[Control] started', 1.0)
+    assert avisos(logic) == []
+
+
+def test_el_comando_vencido_se_avisa_solo_en_el_cambio_y_se_cuenta():
+    logic = lista_para_andar()
+    lineas(logic, 0.0)
+    assert logic.state(0.0).cmd_stale and avisos(logic) == []  # sin comando todavía: no avisa
+    logic.on_drive_command(0.3, 0.0, now=1.0)
+    lineas(logic, 1.0)
+    assert not logic.state(1.0).cmd_stale
+    assert avisos(logic) == [('info', 'comando vigente otra vez')]
+    lineas(logic, 1.3)
+    lineas(logic, 1.35)
+    estado = logic.state(1.35)
+    assert estado.cmd_stale and estado.stale_count == 1
+    assert estado.cmd_age_s == pytest.approx(0.35)
+    assert estado.commanded_duty == 0
+    registrados = avisos(logic)
+    assert len(registrados) == 1 and registrados[0][0] == 'warn'
+    assert registrados[0][1].startswith('comando vencido: edad 300 ms > cmd_timeout_s')
+
+
+def test_el_estado_informa_lo_que_mando_el_puente():
+    logic = lista_para_andar()
+    logic.on_drive_command(0.5, math.radians(30.0), now=1.0)
+    lineas(logic, 1.0)
+    estado = logic.state(1.0)
+    assert (estado.commanded_duty, estado.commanded_servo) == (255, 50)
+    assert math.isfinite(estado.cmd_age_s)

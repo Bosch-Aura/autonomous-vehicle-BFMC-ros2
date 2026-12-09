@@ -1,6 +1,6 @@
 """Nodo ROS2 de bfmc_hardware_bridge: único dueño del puerto serial."""
 from ackermann_msgs.msg import AckermannDriveStamped
-from bfmc_hardware_bridge.hardware_bridge_logic import BridgeConfig, BridgeLogic
+from bfmc_hardware_bridge.hardware_bridge_logic import BridgeConfig, BridgeLogic, WARN
 from bfmc_hardware_bridge.line_buffer import LineBuffer
 from bfmc_hardware_bridge.serial_port import PySerialPort
 from bfmc_hardware_bridge.units import Esp32Limits
@@ -9,6 +9,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
 PARAMETROS_DECIMALES = (
@@ -22,7 +23,7 @@ PARAMETROS_ENTEROS = (
 PARAMETROS_BOOLEANOS = ('start_stopped', 'auto_obstacle_reset')
 PARAMETROS_TEXTO = (
     'serial_port', 'cmd_topic', 'status_topic', 'status_frame_id', 'arm_service',
-    'stop_service', 'obstacle_reset_service',
+    'stop_service', 'obstacle_reset_service', 'esp32_log_topic',
 )
 
 
@@ -92,6 +93,9 @@ class HardwareBridgeNode(Node):
         reliable = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
         self._pub_estado = self.create_publisher(
             HardwareStatus, self._param('status_topic'), reliable)
+        # Cada línea que llega del ESP32, tal cual, entienda el puente o no lo que dice.
+        self._pub_log = self.create_publisher(
+            String, self._param('esp32_log_topic'), QoSProfile(depth=100))
         self.create_subscription(
             AckermannDriveStamped, self._param('cmd_topic'), self._on_cmd, reliable)
         self.create_service(Trigger, self._param('arm_service'), self._on_arm)
@@ -171,10 +175,12 @@ class HardwareBridgeNode(Node):
         if self._port is not None:
             try:
                 for linea in self._lineas.feed(self._port.read_available()):
+                    self._pub_log.publish(String(data=linea))
                     self._logic.on_serial_line(linea, now)
                 self._port.write(self._logic.next_frames(now))
             except OSError as error:
                 self._cerrar_puerto(error)
+        self._registrar_avisos()
 
         # Un cambio de estado o de obstáculo se publica enseguida: bfmc_decision no tiene que
         # esperar al próximo turno de status_rate_hz para enterarse.
@@ -182,6 +188,14 @@ class HardwareBridgeNode(Node):
         self._publicar_estado(now, forzar=cambio)
 
     # --- publicaciones --------------------------------------------------------
+    def _registrar_avisos(self):
+        """Pasa al log del nodo lo que la lógica registró del ESP32, una línea por evento."""
+        for nivel, texto in self._logic.take_notices():
+            if nivel == WARN:
+                self.get_logger().warning(texto)
+            else:
+                self.get_logger().info(texto)
+
     def _informar_cambio_de_estado(self, now):
         """Registra los cambios de estado, enlace, obstáculo o sensor; True si hubo alguno."""
         estado = self._logic.state(now)
@@ -243,6 +257,17 @@ class HardwareBridgeNode(Node):
         # El firmware no informa su versión ni confirma secuencias (ADR-0002).
         msg.firmware_version = ''
         msg.last_seq = 0
+        msg.speed_pwm = estado.speed_pwm
+        msg.steer_angle = estado.steer_angle
+        msg.held_pwm = estado.held_pwm
+        msg.stopped_by = estado.stopped_by
+        msg.last_reject = estado.last_reject
+        msg.reject_count = estado.reject_count
+        msg.cmd_stale = estado.cmd_stale
+        msg.cmd_age_s = float(estado.cmd_age_s)
+        msg.stale_count = estado.stale_count
+        msg.commanded_duty = estado.commanded_duty
+        msg.commanded_servo = estado.commanded_servo
         self._pub_estado.publish(msg)
 
     def destroy_node(self):
