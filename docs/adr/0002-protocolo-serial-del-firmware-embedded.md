@@ -26,7 +26,7 @@ Una línea ASCII por comando: `CANAL:COMANDO:VALOR\n`.
 | Comando | Valor | Uso en el bridge |
 |---|---|---|
 | `C:SET_SPEED` | duty 0–255, siempre ≥ 0. Queda latcheado | En cada ciclo |
-| `C:SET_STEER` | servo 50 (izquierda) – 105 (centro) – 160 (derecha) | En cada ciclo |
+| `C:SET_STEER` | servo 50 – 105 (centro) – 160. En este auto 160 gira a la izquierda y 50 a la derecha (ver abajo) | En cada ciclo |
 | `C:SET_DIR` | 1 adelante, 0 atrás | Solo cuando cambia el sentido. El firmware lo recuerda y hace la inversión con su tiempo muerto |
 | `E:BRAKE_NOW` | 0 | El bridge no lo manda (el firmware frena solo ante un obstáculo, ADR-0003). Es de un solo uso: el próximo `C:SET_SPEED` vuelve a mover el auto |
 | `M:SYS_ARM` | 0 | Al abrir el puerto o si el ESP32 se reinicia, hasta que lo confirma. Y cuando se pide por servicio |
@@ -92,7 +92,7 @@ Los topes del servo tienen que coincidir con los del firmware (`include/hardware
 ## Valores asumidos, a verificar en el auto
 
 - `[asumido]` **0,5 m/s equivale al duty 255.** No hay medición de m/s contra duty; el lazo de velocidad es abierto.
-- `[por-verificar]` **Que positivo sea izquierda** con el servo real. `hardware.env` marca esa convención como sin verificar (`BRAIN_INVERTIR_DIRECCION`), y AURA-2026 (`brain/lane_detection/angle_converter.py`) usa la opuesta: 50 derecha, 160 izquierda. Se comprueba mandando `C:SET_STEER:50`.
+- **Que positivo sea izquierda**: verificado. En este auto el servo está montado al revés de lo que dice `hardware.env`: con 160 las ruedas doblan a la izquierda (visto en pista el 2026-11-08 y a la vista el 2026-12-09). El bridge lo resuelve con `servo_left: 160` y `servo_right: 50`; el giro positivo (izquierda) va hacia 160.
 - `[por-verificar]` **30° en el tope del servo.** Es el valor de AURA-2026; Brain-Aura usaba 25° (del auto con Nucleo) y la guía del firmware usa 45° como ejemplo. Hay que medir el ángulo de las ruedas en 50 y en 160.
 - `[asumido]` **Latido de 0,3 s y enlace caído a 1 s.**
 

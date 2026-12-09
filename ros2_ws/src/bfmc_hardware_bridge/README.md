@@ -101,7 +101,9 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 
 Los topes del servo (`servo_left`, `servo_center`, `servo_right`) tienen que coincidir con los del firmware (`include/hardware.h`, o `Brain-Aura/hardware.env` si existe). `max_steer_rad` no lo usa el firmware: es la equivalencia entre el tope del servo y el ángulo real de las ruedas, y hay que medirlo en el auto.
 
-**Sentido del servo.** `servo_left` es el valor con el que las ruedas giran a la **izquierda** en ESTE auto, sea el número chico o el grande: el bridge acepta los topes en cualquier orden, con el centro entre los dos. En este auto el servo está montado al revés de lo que dice `hardware.env` (con 50 las ruedas van a la derecha), así que el YAML usa `servo_left: 160` y `servo_right: 50`. Síntoma de tenerlo invertido: el control pide girar hacia el centro del carril y el auto se va para el otro lado. Para comprobarlo con el auto levantado: correrlo a la derecha del carril (el control pide izquierda) y mirar que las ruedas apunten a la izquierda.
+**Sentido del servo.** `servo_left` es el valor con el que las ruedas giran a la **izquierda** en ESTE auto, sea el número chico o el grande: el bridge acepta los topes en cualquier orden, con el centro entre los dos. En este auto el servo está montado al revés de lo que dice `hardware.env` (con 160 las ruedas van a la izquierda y con 50 a la derecha; verificado a la vista el 2026-12-09), así que el YAML usa `servo_left: 160` y `servo_right: 50`: giro positivo (izquierda) hacia 160. Síntoma de tenerlo invertido: el control pide girar hacia el centro del carril y el auto se va para el otro lado. Para comprobarlo con el auto levantado: correrlo a la derecha del carril (el control pide izquierda) y mirar que las ruedas apunten a la izquierda.
+
+**El servo no se mueve con el ESP32 detenido.** Con SYS_STOP el firmware congela el servo donde está: recibe `C:SET_STEER` pero no lo aplica (no hay `CMD_EXECUTED:SET_STEER`), guarda el último ángulo pedido y lo aplica al pasar a RUNNING. Para probar la dirección hay que poner el ESP32 en RUNNING (con velocidad 0 si no se quiere avanzar).
 
 ## Cómo usarlo en el auto
 

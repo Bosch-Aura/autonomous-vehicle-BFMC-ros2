@@ -5,7 +5,8 @@ una línea de texto ASCII por mensaje, terminada en '\n'.
 
     Jetson -> ESP32   CANAL:COMANDO:VALOR
                       C:SET_SPEED:<0-255>   duty de tracción, siempre >= 0
-                      C:SET_STEER:<50-160>  servo: 50 izquierda, 105 centro, 160 derecha
+                      C:SET_STEER:<50-160>  servo: 105 centro; en este auto 160 izquierda
+                                            y 50 derecha (servo_left / servo_right)
                       C:SET_DIR:<0|1>       sentido: 1 adelante, 0 atrás
                       E:BRAKE_NOW:0         freno de un solo uso (no lo usa el puente)
                       M:SYS_ARM:0 / M:SYS_DISARM:0
