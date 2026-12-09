@@ -7,12 +7,12 @@ comparación entre algoritmos solo cambia el algoritmo:
 
 - Sin carril (o con poca confianza): sostiene el último giro hold_steer_s y después
   endereza, a lost_speed_factor de la velocidad de crucero.
-- Límite físico: si la curva del carril es más cerrada que R_min = L / tan(tope de ese lado)
+- Límite físico: si la curva del carril es más cerrada que R_min = L / tan(max_steer_rad)
   (informe, 4.12.1), baja la velocidad a infeasible_curve_speed_factor.
 - Piso de velocidad con giro grande: con |giro| >= turn_min_speed_steer_rad la velocidad
-  no baja de turn_min_speed_mps, para que el motor pueda mover el auto con las ruedas giradas.
-- Forma de la salida: saturación en el tope de cada lado (max_steer_left_rad y
-  max_steer_right_rad; 0 = max_steer_rad), filtro exponencial y límite de
+  no baja del mínimo de ese lado (turn_min_speed_left_mps / turn_min_speed_right_mps),
+  para que el motor pueda mover el auto con las ruedas giradas.
+- Forma de la salida: saturación en max_steer_rad, filtro exponencial y límite de
   velocidad de giro.
 
 No importa ROS ni lee el reloj: recibe el instante actual como argumento, así el
@@ -84,7 +84,7 @@ class ControlLogic:
         objetivo, velocidad = self._algoritmo.calcular(cfg, lane, now)
         if not en_marcha:
             self._algoritmo.al_detenerse()      # y al arrancar, empieza de cero
-        steer = self._dar_forma(self._limitar_giro(objetivo), now)
+        steer = self._dar_forma(limitar(objetivo, cfg.max_steer_rad), now)
         if cfg.algorithm == PID:
             # El PID baja la velocidad según cuánto gira (slowdown_gain), como siempre.
             velocidad = cfg.cruise_speed_mps * (
@@ -95,44 +95,35 @@ class ControlLogic:
         self._ultimo_instante_usable = now
         return ControlOutput(steer, velocidad)
 
-    def curvatura_maxima(self, curvatura: float = 1.0) -> float:
-        """Curvatura más cerrada que el auto puede seguir hacia el lado de `curvatura`.
-
-        tan(tope de ese lado) / L [1/m]: positiva a la izquierda, negativa a la derecha.
-        """
+    def curvatura_maxima(self) -> float:
+        """Curvatura más cerrada que el auto puede seguir: tan(max_steer_rad) / L [1/m]."""
         cfg = self._config
         if cfg.pure_pursuit is None:
             return math.inf
-        tope = cfg.tope_izquierda if curvatura >= 0.0 else cfg.tope_derecha
-        return math.tan(tope) / cfg.pure_pursuit.wheelbase_m
-
-    def _limitar_giro(self, giro: float) -> float:
-        """Satura el giro al tope de cada lado (izquierda positivo, derecha negativo)."""
-        cfg = self._config
-        return max(-cfg.tope_derecha, min(cfg.tope_izquierda, giro))
+        return math.tan(cfg.max_steer_rad) / cfg.pure_pursuit.wheelbase_m
 
     def _factor_curva_imposible(self, lane: LaneInput) -> float:
         cfg = self._config
         if cfg.infeasible_curve_speed_factor >= 1.0:
             return 1.0
         # Solo con la curvatura confiable: si es ruido, frenaría en las rectas.
-        if curvatura_confiable(cfg, lane) and abs(lane.curvature) > self.curvatura_maxima(
-                lane.curvature):
+        if curvatura_confiable(cfg, lane) and abs(lane.curvature) > self.curvatura_maxima():
             return cfg.infeasible_curve_speed_factor
         return 1.0
 
     def _piso_con_giro(self, steer: float, velocidad: float) -> float:
-        """Con giro grande, sube la velocidad al piso turn_min_speed_mps.
+        """Con giro grande, sube la velocidad al mínimo de ese lado.
 
-        Con las ruedas giradas el motor necesita más duty para mover el auto: en la prueba del
-        2026-12-09, con 25° sobre la tela y 0,32 m/s (duty ~214) el motor zumbaba y no giraba;
-        a 0,39 m/s (duty ~230) arrancó. Solo sube una velocidad que ya es mayor que 0: un
-        pedido de quedarse quieto se respeta.
+        Con las ruedas giradas el motor necesita más duty para mover el auto, y en este auto
+        más hacia la izquierda (giro positivo). Pruebas del 2026-12-09 sobre la tela, con el
+        giro al tope: a la izquierda avanza desde duty 240 (0,435 m/s) y a la derecha desde 232
+        (0,40 m/s). Solo sube una velocidad que ya es mayor que 0: un pedido de quedarse quieto
+        se respeta.
         """
         cfg = self._config
-        if (cfg.turn_min_speed_mps > 0.0 and velocidad > 0.0
-                and abs(steer) >= cfg.turn_min_speed_steer_rad):
-            return max(velocidad, cfg.turn_min_speed_mps)
+        minimo = cfg.turn_min_speed_left_mps if steer > 0.0 else cfg.turn_min_speed_right_mps
+        if minimo > 0.0 and velocidad > 0.0 and abs(steer) >= cfg.turn_min_speed_steer_rad:
+            return max(velocidad, minimo)
         return velocidad
 
     def _giro_sin_carril(self, now):
@@ -159,7 +150,7 @@ class ControlLogic:
                 maximo = cfg.max_steer_rate_rad_s * dt
                 filtrado = self._last_steer + limitar(filtrado - self._last_steer, maximo)
             steer = filtrado
-        steer = self._limitar_giro(steer)
+        steer = limitar(steer, cfg.max_steer_rad)
         self._last_steer = steer
         self._last_time = now
         return steer
