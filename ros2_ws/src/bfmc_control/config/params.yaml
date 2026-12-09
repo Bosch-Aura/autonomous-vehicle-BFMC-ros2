@@ -16,7 +16,10 @@ control:
     integral_limit_rad: 0.15           # [rad] tope del término integral (anti-windup) [asumido]
 
     # Forma de la salida.
-    max_steer_rad: 0.436332            # [rad] 25 grados, el tope del servo según el informe (igual que en bfmc_hardware_bridge) [por-verificar: medir]
+    # 25°, el rango completo: es también la escala ángulo -> servo y tiene que ser igual al
+    # max_steer_rad de bfmc_hardware_bridge. Con las ruedas muy giradas el motor necesita más
+    # duty: eso lo resuelve el piso de velocidad por lado (turn_min_speed_*), no un tope menor.
+    max_steer_rad: 0.436332            # [rad] 25 grados, igual que el puente
     max_steer_rate_rad_s: 3.0          # [rad/s] límite de velocidad de giro [asumido]
     # 1.0 desde 2026-11-17: el filtro de Kalman de bfmc_lane_detection ya suaviza el carril; filtrar
     # dos veces atrasa el giro. Si se apaga kalman_enabled allá, volver a 0.6.
@@ -29,6 +32,19 @@ control:
     # (2026-11-08). A 0,3 m/s no hace falta frenar en curva. Volver a subirlo solo con un piso
     # de duty medido que mueva el auto con las ruedas al tope.
     slowdown_gain: 0.0
+    # Piso de velocidad con giro grande (lo inverso de slowdown_gain), distinto por lado: con
+    # |giro| >= turn_min_speed_steer_rad la velocidad no baja del mínimo de ese lado. Izquierda =
+    # giro positivo (servo > 105); derecha = giro negativo. Solo con carril; un pedido de
+    # velocidad 0 no se toca. 0 en el mínimo de un lado = apagado de ese lado.
+    # Pruebas del 2026-12-09 sobre la tela, directo al ESP32, con el giro al tope (25°):
+    #   lado + (servo 160): avanza con duty 240 y 255; con 232 no; con 225 se traba.
+    #   lado - (servo 50): avanza con duty 232, 240 y 255; con 225 se traba.
+    # Valores de Carla. mm/s con la escala sin calibrar del puente: (duty - 140) / 115 * 500.
+    turn_min_speed_left_mps: 0.435     # [m/s] duty 240, lado + (el más duro)
+    turn_min_speed_right_mps: 0.40     # [m/s] duty 232, lado -
+    # Desde 10°: con duty 232 el auto ya se trababa a +18° y a -20°, así que el mínimo tiene que
+    # estar puesto bastante antes del tope.
+    turn_min_speed_steer_rad: 0.17     # [rad] ~10°
 
     # Carril no detectado o poco confiable.
     min_confidence: 0.15               # [0, 1] debajo de esto se trata como carril perdido y se endereza. Bajo para que,
@@ -69,8 +85,8 @@ control:
     error_shift_tight_kappa_start: 0.9 # [1/m]
     error_shift_tight_kappa_full: 1.2  # [1/m]
 
-    # Límite físico (informe 4.12.1): con el tope de 25° y wheelbase_m, R_min = L / tan(25°)
-    # ~ 0,56 m. Si el carril pide una curva más cerrada (curvatura confiable > 1 / R_min), la
+    # Límite físico (informe 4.12.1): con el tope max_steer_rad (25°) y wheelbase_m,
+    # R_min = L / tan(25°) ~ 0,56 m. Si el carril pide una curva más cerrada (curvatura confiable > 1 / R_min), la
     # velocidad baja a esta fracción. 1 = apagado.
     infeasible_curve_speed_factor: 0.7     # (0, 1] [asumido]
 

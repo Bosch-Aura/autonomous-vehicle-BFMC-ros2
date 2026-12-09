@@ -96,6 +96,12 @@ def test_el_limite_de_velocidad_del_puente_cubre_la_velocidad_de_crucero_del_con
     assert p['control']['cruise_speed_mps'] <= p['bridge']['max_speed_mps']
 
 
+def test_los_pisos_de_velocidad_del_control_no_superan_el_limite_del_puente(p):
+    # El puente satura la velocidad a max_speed_mps: un piso mayor no daría más duty.
+    pisos = [p['control']['turn_min_speed_left_mps'], p['control']['turn_min_speed_right_mps']]
+    assert max(pisos) <= p['bridge']['max_speed_mps'] + 1e-9
+
+
 def test_el_limite_de_giro_del_puente_cubre_el_maximo_del_control(p):
     assert p['control']['max_steer_rad'] <= p['bridge']['max_steer_rad'] + 1e-3
 

@@ -9,6 +9,9 @@ comparación entre algoritmos solo cambia el algoritmo:
   endereza, a lost_speed_factor de la velocidad de crucero.
 - Límite físico: si la curva del carril es más cerrada que R_min = L / tan(max_steer_rad)
   (informe, 4.12.1), baja la velocidad a infeasible_curve_speed_factor.
+- Piso de velocidad con giro grande: con |giro| >= turn_min_speed_steer_rad la velocidad
+  no baja del mínimo de ese lado (turn_min_speed_left_mps / turn_min_speed_right_mps),
+  para que el motor pueda mover el auto con las ruedas giradas.
 - Forma de la salida: saturación en max_steer_rad, filtro exponencial y límite de
   velocidad de giro.
 
@@ -80,6 +83,7 @@ class ControlLogic:
             velocidad = cfg.cruise_speed_mps * (
                 1.0 - cfg.slowdown_gain * abs(steer) / cfg.max_steer_rad)
         velocidad *= self._factor_curva_imposible(lane)
+        velocidad = self._piso_con_giro(steer, velocidad)
         self._ultimo_giro_usable = steer
         self._ultimo_instante_usable = now
         return ControlOutput(steer, velocidad)
@@ -100,6 +104,21 @@ class ControlLogic:
                 and abs(lane.curvature) > self.curvatura_maxima()):
             return cfg.infeasible_curve_speed_factor
         return 1.0
+
+    def _piso_con_giro(self, steer: float, velocidad: float) -> float:
+        """Con giro grande, sube la velocidad al mínimo de ese lado.
+
+        Con las ruedas giradas el motor necesita más duty para mover el auto, y en este auto
+        más hacia la izquierda (giro positivo). Pruebas del 2026-12-09 sobre la tela, con el
+        giro al tope: a la izquierda avanza desde duty 240 (0,435 m/s) y a la derecha desde 232
+        (0,40 m/s). Solo sube una velocidad que ya es mayor que 0: un pedido de quedarse quieto
+        se respeta.
+        """
+        cfg = self._config
+        minimo = cfg.turn_min_speed_left_mps if steer > 0.0 else cfg.turn_min_speed_right_mps
+        if minimo > 0.0 and velocidad > 0.0 and abs(steer) >= cfg.turn_min_speed_steer_rad:
+            return max(velocidad, minimo)
+        return velocidad
 
     def _giro_sin_carril(self, now):
         """Giro objetivo sin carril: el último usable durante hold_steer_s, después el centro.

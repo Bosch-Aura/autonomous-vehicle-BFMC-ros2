@@ -18,6 +18,7 @@ PARAMETROS_DE_LA_LOGICA = (
     'curvature_ff_gain', 'curvature_ff_min_confidence', 'curvature_ff_max', 'curvature_ff_hold_s',
     'turn_delay_m', 'error_shift_m', 'infeasible_curve_speed_factor',
     'error_shift_tight_m', 'error_shift_tight_kappa_start', 'error_shift_tight_kappa_full',
+    'turn_min_speed_left_mps', 'turn_min_speed_right_mps', 'turn_min_speed_steer_rad',
 )
 # Pure Pursuit (A2-155): nombre del parámetro = campo de PurePursuitConfig.
 PARAMETROS_DE_PURE_PURSUIT = (

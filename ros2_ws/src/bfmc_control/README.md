@@ -20,6 +20,7 @@ Calcular el comando de seguimiento de carril. **No decide** si el auto frena o m
 3. PID: `kp * error + integral + kd * derivada`, más el término de curvatura `curvature_ff_gain * atan(wheelbase_m * curvatura)`: el giro que la curva pide aunque el auto vaya centrado. La curvatura solo se toma con confianza ≥ `curvature_ff_min_confidence` (dos líneas; con una es ruido), se limita a `curvature_ff_max` y la última se sostiene `curvature_ff_hold_s`. No cambia la velocidad. El término integral está acotado por `integral_limit_rad` (anti-windup).
 4. La salida se satura a `max_steer_rad`, se filtra con `filter_alpha` y se limita su velocidad de cambio a `max_steer_rate_rad_s`.
 5. La velocidad baja al girar: `cruise_speed_mps * (1 - slowdown_gain * |giro| / max_steer_rad)`.
+6. Piso con giro grande (con carril, para los dos algoritmos), distinto por lado: si `|giro| >= turn_min_speed_steer_rad`, la velocidad no baja de `turn_min_speed_left_mps` (giro a la izquierda, positivo) o de `turn_min_speed_right_mps` (a la derecha). Con las ruedas giradas el motor necesita más duty: el 2026-12-09, con 25° sobre la tela y 0,32 m/s (duty ~214), zumbaba y no movía el auto. Una velocidad 0 no se toca.
 
 **Si el carril no se detecta** (o la confianza es menor a `min_confidence`), el PID se reinicia, se sostiene el último giro con carril durante `hold_steer_s` y después la dirección vuelve al centro respetando el límite de giro; la velocidad baja a `cruise_speed_mps * lost_speed_factor`. Sostener el giro evita enderezar en plena curva cuando la línea sale de la vista (pasaba en la grabación del 2026-11-08); con `hold_steer_s: 0` se endereza enseguida. Si pasa más de `max_dt_s` entre dos mediciones, también se reinicia.
 
@@ -27,7 +28,7 @@ Si el nodo deja de recibir mensajes de carril, **no publica nada**: `bfmc_decisi
 
 ## Algoritmos intercambiables (ADR-0004)
 
-`algorithm` elige el giro: `pid` (el de siempre, por defecto hasta validar el otro en pista) o `pure_pursuit`. Cada uno es una clase en `algoritmos/` que hereda de `AlgoritmoDeGiro` y devuelve giro y velocidad. Lo demás lo hace `ControlLogic` igual para todos: qué hacer sin carril, la saturación, el filtro y el límite de velocidad de giro de la salida, y el **límite de la curva imposible**: si la curvatura medida supera `tan(max_steer_rad) / wheelbase_m` (radio mínimo ≈ 0,56 m con 25° y 0,26 m), la velocidad se multiplica por `infeasible_curve_speed_factor`.
+`algorithm` elige el giro: `pid` (el de siempre, por defecto hasta validar el otro en pista) o `pure_pursuit`. Cada uno es una clase en `algoritmos/` que hereda de `AlgoritmoDeGiro` y devuelve giro y velocidad. Lo demás lo hace `ControlLogic` igual para todos: qué hacer sin carril, la saturación, el filtro y el límite de velocidad de giro de la salida, y el **límite de la curva imposible**: si la curvatura medida supera `tan(max_steer_rad) / wheelbase_m` (radio mínimo ≈ 0,64 m con 22° y 0,26 m), la velocidad se multiplica por `infeasible_curve_speed_factor`.
 
 Se elige al lanzar (`ros2 launch bfmc_control control.launch.py algorithm:=pure_pursuit`, o `control_algorithm:=` en `bfmc_bringup/system.launch.py`), desde el visor antes de Conectar, o en vivo (`ros2 param set /control algorithm pure_pursuit`): el algoritmo nuevo arranca sin estado y el filtro de la salida sigue, así no hay salto.
 
@@ -61,12 +62,15 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 | `heading_weight_m_per_rad` | m/rad | Peso del error de rumbo frente al desvío |
 | `deadband_m` | m | Zona muerta |
 | `integral_limit_rad` | rad | Tope del término integral |
-| `max_steer_rad` | rad | Ángulo máximo de las ruedas: 25° (informe Etapa I), el mismo que el del puente. **Por verificar** en el auto |
+| `max_steer_rad` | rad | Giro máximo que pide el control y escala ángulo → servo: 25°, igual que el `max_steer_rad` del puente. Con mucho giro el motor necesita más duty: lo resuelve el piso de velocidad por lado |
 | `infeasible_curve_speed_factor` | — | Factor de velocidad cuando la curva pide más giro que `max_steer_rad`, en (0, 1] |
 | `max_steer_rate_rad_s` | rad/s | Límite de velocidad de giro |
 | `filter_alpha` | — | Filtro de la salida, en (0, 1]. 1 = sin filtro |
 | `cruise_speed_mps` | m/s | Velocidad de crucero |
 | `slowdown_gain` | — | Cuánto baja la velocidad al girar al máximo, en [0, 1) |
+| `turn_min_speed_left_mps` | m/s | Mínimo con giro grande a la izquierda (positivo, servo > 105): 0,435 (duty 240). El 2026-12-09, con el giro al tope sobre la tela, de ese lado el auto no avanzaba con 232. 0 = apagado |
+| `turn_min_speed_right_mps` | m/s | Mínimo con giro grande a la derecha (negativo): 0,40 (duty 232). De ese lado avanzaba con 232 y se trababa con 225. 0 = apagado |
+| `turn_min_speed_steer_rad` | rad | Giro, en valor absoluto, desde el que se aplica el mínimo de cada lado (~10°). No puede superar `max_steer_rad` |
 | `min_confidence` | — | Confianza mínima para usar el carril |
 | `lost_speed_factor` | — | Fracción de la velocidad de crucero sin carril. Con 1 no baja: el carril solo orienta y, sin él, el auto sigue a ciegas con la dirección al centro |
 | `max_dt_s` | s | Pausa máxima entre mediciones antes de reiniciar el PID |
