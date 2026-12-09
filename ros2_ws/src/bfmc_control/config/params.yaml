@@ -33,7 +33,9 @@ control:
     filter_alpha: 1.0                  # (0, 1] 1 = sin filtro; menor = más suave
 
     # Velocidad.
-    cruise_speed_mps: 0.3              # [m/s] velocidad de crucero [asumido]
+    # 0,33 desde 2026-12-09 18:25: con 0,3 (duty 209) el auto se quedó quieto en una recta, con
+    # las ruedas derechas, al pasar un pliegue de la lona. 0,33 da duty ~216.
+    cruise_speed_mps: 0.33             # [m/s] velocidad de crucero [asumido]
     # [0, 1) cuánto baja la velocidad al girar al máximo. En 0: con 0,4 el auto pedía 0,18 m/s
     # (duty 181) con las ruedas giradas y el motor no lo movía; se clavaba en las curvas
     # (2026-11-08). A 0,3 m/s no hace falta frenar en curva. Volver a subirlo solo con un piso
