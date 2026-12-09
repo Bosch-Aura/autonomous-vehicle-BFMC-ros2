@@ -652,7 +652,8 @@ class LaneDetector:
                 if previa is not None:
                     d = np.abs(np.polyval(previa, self._curva_ancla[:, 1])
                                - self._curva_ancla[:, 0])
-                    if d.min() < cfg.window_margin_px and np.median(d) > 0.5 * cfg.window_margin_px:
+                    margen = cfg.window_margin_px
+                    if d.min() < margen and np.median(d) > 0.5 * margen:
                         previa = None
                 nuevas.append(previa)
             previas = tuple(nuevas)
@@ -938,8 +939,8 @@ class LaneDetector:
         if izquierda is not None and derecha is not None and not self._ancho_ok(
                 izquierda, derecha):
             fallos.append('ancho de carril')
-            if (izquierda.residuo_px, -izquierda.pixeles) > (derecha.residuo_px,
-                                                              -derecha.pixeles):
+            if ((izquierda.residuo_px, -izquierda.pixeles)
+                    > (derecha.residuo_px, -derecha.pixeles)):
                 izquierda, descartada = None, 'left'
             else:
                 derecha, descartada = None, 'right'

@@ -3,6 +3,10 @@ import cv2
 import numpy as np
 
 BLANCO = (255, 255, 255)
+# Gris del piso: uno real nunca es negro puro. Con piso 0, alrededor de cada línea solo quedan
+# los grises del suavizado del warp (lo negro no cuenta: es lo tapado, como el capó) y el
+# filtro de bordes (edge_bright_fraction) toma la línea por un borde entre dos pisos.
+PISO = 50
 
 
 def lienzo(ancho, alto):
@@ -25,6 +29,11 @@ def carril_cenital(ancho, alto, x_izquierda, x_derecha, desvio_arriba=0, grosor=
         if x is not None:
             linea(imagen, (x, alto - 1), (x + desvio_arriba, 0), grosor)
     return imagen
+
+
+def con_piso(cenital, piso=PISO):
+    """La vista cenital con el piso gris oscuro en vez de negro."""
+    return np.maximum(cenital, piso)
 
 
 def a_vista_de_camara(cenital, matriz, ancho, alto):

@@ -101,164 +101,6 @@ def armar_tracker(v: dict) -> LaneTracker:
     return tracker
 
 
-def con_filtros(detector, ancho_max_m: float, margen_tapar_m: float,
-                guiado: bool = False, parte_recta: float = 0.0,
-                un_trazo: bool = False, tramo_corto: float = 0.35):
-    """Devuelve el detector con dos filtros extra en la vista cenital, sin tocar el paquete.
-
-    Hereda de la clase del detector elegido y reemplaza `_solo_lineas`, que recibe la
-    máscara de blancos ya vista desde arriba (ahí el ancho en píxeles es igual en toda la
-    imagen y las líneas previas están en las mismas coordenadas):
-
-    - Filtro por ancho (top-hat): borra las manchas blancas más anchas que `ancho_max_m` en
-      cada fila (cajas, barandas, el capó). Una línea pintada mide ~2 cm.
-    - Tapar afuera: con una línea válida reciente (las del tracker, `previas`), pone en negro
-      lo que esté más allá de ella hacia afuera del carril, a más de `margen_tapar_m`. Sin
-      línea reciente no tapa nada, para no quedar enganchado a un error.
-    - Guiado (con `guiado`): si solo una línea es válida, la otra debería estar a
-      `lane_width_m`; se tapa lo que quede más allá de esa posición más el margen.
-    - Borde recto (con `parte_recta`): el borde de lo tapado es la parte cercana de la línea
-      prolongada recta hasta el fondo, en vez de la curva entera.
-
-    Componentes, paralelas, pares, ancla, sin bordes y cerca manda ya no están acá: los hace
-    el paquete (blob_max_width_m, parallel_fit, paired_start, anchor_mask,
-    edge_bright_fraction y near_side_wins del params.yaml).
-    """
-    base = type(detector)
-
-    class DetectorFiltrado(base):
-        previas = (None, None)
-        margen_m = margen_tapar_m  # la segunda pasada de --tapar-lineas usa el suyo
-
-        def _buscar_lineas(self, cenital, trazas=None, previas=(None, None)):
-            self._cenital = cenital
-            if un_trazo:
-                self._etiquetas = cv2.connectedComponents(cenital, connectivity=8)[1]
-            return super()._buscar_lineas(cenital, trazas, previas)
-
-        def _solo_un_trazo(self, ys, xs):
-            """Los píxeles del trazo principal y de los que siguen su forma.
-
-            Una ventana puede juntar la línea con otro trazo cercano (el borde de la lona, una
-            línea de otro carril): una parábola por los dos se dobla y la curvatura sale al
-            revés (cuadros 1404-1424 de YFufC0GZ20Y). Se queda la mancha con más píxeles y
-            las que caen sobre su ajuste (pedazos de una línea cortada o discontinua).
-            """
-            etiquetas = getattr(self, '_etiquetas', None)
-            if etiquetas is None or ys.size == 0:
-                return ys, xs
-            cuales = etiquetas[ys, xs]
-            ids, cuentas = np.unique(cuales[cuales > 0], return_counts=True)
-            if ids.size < 2:
-                return ys, xs
-            principal = ids[np.argmax(cuentas)]
-            en = cuales == principal
-            alto_trazo = ys[en].max() - ys[en].min()
-            grado = 2 if alto_trazo > 30 else 1
-            if np.unique(ys[en]).size <= grado:
-                return ys, xs
-            forma = np.polyfit(ys[en], xs[en], grado)
-            tolerancia = 0.5 * self.config.window_margin_px
-            quedan = en.copy()
-            for i in ids:
-                if i == principal:
-                    continue
-                suyos = cuales == i
-                if np.median(np.abs(np.polyval(forma, ys[suyos]) - xs[suyos])) < tolerancia:
-                    quedan |= suyos
-            return ys[quedan], xs[quedan]
-
-        def _ajustar_pixeles(self, ys, xs, alto):
-            if not un_trazo:
-                return super()._ajustar_pixeles(ys, xs, alto)
-            ys, xs = self._solo_un_trazo(np.asarray(ys), np.asarray(xs))
-            linea = super()._ajustar_pixeles(ys, xs, alto)
-            if linea is not None and ys.max() - ys.min() < tramo_corto * alto:
-                # Un tramo corto no alcanza para medir la curvatura: la parábola dobla para
-                # cualquier lado con el ruido. Se lo toma recto.
-                b, c = np.polyfit(ys, xs, 1)
-                coef = np.array([0.0, b, c])
-                residuo = float(np.mean(np.abs(np.polyval(coef, ys) - xs)))
-                linea = linea._replace(coef=coef, residuo_px=residuo)
-            return linea
-
-        def _ajustar(self, cenital, base, cfg, ventanas=None):
-            linea = super()._ajustar(cenital, base, cfg, ventanas)
-            if not un_trazo or linea is None:
-                return linea
-            # Los píxeles que juntaron las ventanas: los de cerca del ajuste.
-            ys, xs = np.nonzero(cenital)
-            cerca = np.abs(xs - np.polyval(linea.coef, ys)) <= cfg.window_margin_px
-            nueva = self._ajustar_pixeles(ys[cerca], xs[cerca], cenital.shape[0])
-            return linea if nueva is None else nueva
-
-        def _borde(self, coef, filas):
-            """Columna de la línea en cada fila, para tapar a partir de ella.
-
-            Con `parte_recta` > 0, solo se usa esa fracción cercana de la línea (la de abajo
-            de la vista, la más confiable) y se la prolonga recta hasta el fondo: si la línea
-            se curva lejos hacia una caja, lo tapado no la sigue.
-            """
-            if parte_recta <= 0.0:
-                return np.polyval(coef, filas)[:, None]
-            alto = len(filas)
-            cerca = np.linspace(alto * (1.0 - parte_recta), alto - 1, 20)
-            recta = np.polyfit(cerca, np.polyval(coef, cerca), 1)
-            return np.polyval(recta, filas)[:, None]
-
-        def _solo_lineas(self, cenital):
-            cfg = self.config
-            m_por_px = cfg.view_width_m / cfg.warp_width
-            if ancho_max_m > 0.0:
-                # Apertura horizontal: deja solo los tramos de al menos `nucleo` px de ancho;
-                # restarla deja lo angosto (top-hat binario).
-                nucleo = max(3, int(round(ancho_max_m / m_por_px)) | 1)
-                anchos = cv2.morphologyEx(cenital, cv2.MORPH_OPEN,
-                                          np.ones((1, nucleo), dtype=np.uint8))
-                cenital = cv2.subtract(cenital, anchos)
-            cenital = super()._solo_lineas(cenital)   # manchas anchas y ancla, del paquete
-            if self.margen_m > 0.0:
-                margen = self.margen_m / m_por_px
-                filas = np.arange(cfg.warp_height, dtype=np.float64)
-                columnas = np.arange(cfg.warp_width)[None, :]
-                izquierda, derecha = self.previas
-                if izquierda is not None:
-                    x = self._borde(izquierda, filas)
-                    cenital[columnas < x - margen] = 0
-                if derecha is not None:
-                    x = self._borde(derecha, filas)
-                    cenital[columnas > x + margen] = 0
-                if guiado:
-                    # Con una sola línea previa, la otra debería estar a un ancho de carril:
-                    # se tapa lo que quede más afuera de esa posición (paredes, cajas).
-                    carril = cfg.lane_width_m / m_por_px
-                    if izquierda is not None and derecha is None:
-                        x = self._borde(izquierda, filas) + carril
-                        cenital[columnas > x + margen] = 0
-                    if derecha is not None and izquierda is None:
-                        x = self._borde(derecha, filas) - carril
-                        cenital[columnas < x - margen] = 0
-            return cenital
-
-    return DetectorFiltrado(detector.config)
-
-
-def lineas_vistas(analisis, todas: bool):
-    """Los polinomios (izquierdo, derecho) de las líneas vistas en el cuadro, o None.
-
-    Con `todas`, cualquier línea encontrada; si no, solo las que pasaron sus chequeos o
-    fallaron únicamente el de ancho de carril (ese chequeo descarta una de las dos aunque
-    esté bien puesta, como en el cuadro 167).
-    """
-    r = analisis.resultado
-    solo_ancho = (r.failed_checks or '') == 'ancho de carril'
-    salida = []
-    for linea, valida in ((analisis.izquierda, r.left_valid), (analisis.derecha, r.right_valid)):
-        usar = linea is not None and (todas or valida or solo_ancho)
-        salida.append(np.asarray(linea.coef) if usar else None)
-    return tuple(salida)
-
-
 def solo_validas(analisis):
     """El análisis sin las líneas que no pasaron los chequeos, para dibujarlo.
 
@@ -328,62 +170,10 @@ def main():
                              '(se puede repetir); ver videos/')
     parser.add_argument('--guardados', type=Path,
                         help='yaml guardado con Guardar desde el visor (le gana al params.yaml)')
-    parser.add_argument('--filtro-ancho', type=float, default=0.0, metavar='M',
-                        help='[m] borrar manchas blancas más anchas que esto en la vista '
-                             'cenital (cajas, barandas); 0 = apagado, como el nodo. Ej.: 0.06')
-    parser.add_argument('--tapar-lineas', type=float, default=0.0, metavar='M',
-                        help='[m] dos pasadas: con las líneas vistas en el mismo cuadro, tapar '
-                             'lo que quede más allá de ellas (a más de M) y detectar de nuevo')
-    parser.add_argument('--tapar-todas', action='store_true',
-                        help='con --tapar-lineas: usar cualquier línea encontrada, aunque haya '
-                             'fallado sus chequeos')
-    parser.add_argument('--componentes', type=float, default=0.0, metavar='M',
-                        help='[m] borrar entera cada mancha de la vista cenital con ancho medio '
-                             '(área / alto) mayor a M: caras de cajas con sus bordes. Ej.: 0.03')
-    parser.add_argument('--paralelas', action='store_true',
-                        help='con las dos líneas, ajustarlas juntas con la misma forma '
-                             '(solo cambia la posición): la continua guía a la discontinua')
-    parser.add_argument('--pares', action='store_true',
-                        help='arrancar las ventanas en el par de picos separado por un ancho de '
-                             'carril más cercano al auto, no en los dos más fuertes')
-    parser.add_argument('--sin-bordes', type=float, default=0.0, metavar='F',
-                        help='borrar de la máscara las manchas con lado claro (bordes de lona, '
-                             'no líneas pintadas) si la fracción supera F (0,25)')
-    parser.add_argument('--cerca-manda', action='store_true',
-                        help='si las dos líneas no están a un ancho de carril, quedarse con la '
-                             'que tiene más píxeles cerca del auto (no la de menor residuo)')
-    parser.add_argument('--un-trazo', action='store_true',
-                        help='ajustar cada línea con su trazo principal y los que siguen su '
-                             'forma, no con todo lo que juntan las ventanas')
-    parser.add_argument('--ancla', action='store_true',
-                        help='tapar de negro lo que está más allá de la línea más cercana al '
-                             'auto (prolongada por sus puntas), antes de buscar las líneas')
-    parser.add_argument('--tapar-recto', type=float, default=0.0, metavar='F',
-                        help='borde de lo tapado: la fracción F cercana de la línea, prolongada '
-                             'recta hasta el fondo (0 = la curva entera). Ej.: 0.5')
-    parser.add_argument('--guiado', action='store_true',
-                        help='con --tapar: con una sola línea válida, tapar también más allá '
-                             'de donde debería estar la otra (a lane_width_m)')
-    parser.add_argument('--tapar', type=float, default=0.0, metavar='M',
-                        help='[m] tapar de negro más allá de la línea válida previa, con este '
-                             'margen hacia afuera; 0 = apagado, como el nodo. Ej.: 0.10')
     args = parser.parse_args()
 
     valores, extras = leer_parametros(args)
-    # Estos flags ahora son parámetros del paquete (prendidos en su params.yaml): el flag solo
-    # pisa el valor. Para apagarlos, un --params con el valor en 0 / false.
-    if args.componentes > 0.0:
-        valores['blob_max_width_m'] = args.componentes
-    if args.sin_bordes > 0.0:
-        valores['edge_bright_fraction'] = args.sin_bordes
-    for flag, parametro in (('paralelas', 'parallel_fit'), ('pares', 'paired_start'),
-                            ('ancla', 'anchor_mask'), ('cerca_manda', 'near_side_wins')):
-        if getattr(args, flag):
-            valores[parametro] = True
     detector = detectores.crear(lane_config_desde_parametros(valores))
-    if args.filtro_ancho > 0.0 or args.tapar > 0.0 or args.tapar_lineas > 0.0 or args.un_trazo:
-        detector = con_filtros(detector, args.filtro_ancho, args.tapar, args.guiado,
-                               args.tapar_recto, args.un_trazo)
     tracker = armar_tracker(valores)
     filtrado = valores['kalman_enabled']
     # La geometría (trapecio, escala) está calibrada para esta resolución de la cámara.
@@ -440,18 +230,7 @@ def main():
             # El mismo flujo que lane_detection_node._on_image, con el tiempo del video.
             previas = tracker.previas(ahora)
             centro = tracker.centro_previo(ahora)
-            detector.previas = previas  # para --tapar; el detector del paquete lo ignora
             analisis = detector.analizar(bgr, previas, centro)
-            if args.tapar_lineas > 0.0:
-                # Segunda pasada: con las líneas que se ven en ESTE cuadro, tapar lo que quede
-                # a la izquierda de la izquierda y a la derecha de la derecha, y detectar de
-                # nuevo. Solo esta pasada llega al tracker y al Kalman.
-                vistas = lineas_vistas(analisis, args.tapar_todas)
-                if any(v is not None for v in vistas):
-                    detector.previas, margen = vistas, detector.margen_m
-                    detector.margen_m = args.tapar_lineas
-                    analisis = detector.analizar(bgr, previas, centro)
-                    detector.margen_m = margen
             carril = tracker.update(analisis.resultado, ahora, args.velocidad, args.giro)
             modo = NOMBRES_DE_MODO[carril.mode]
             cuenta[modo] += 1

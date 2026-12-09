@@ -35,7 +35,14 @@ geometría de esa cámara.
 Otras opciones: `--detector l_adaptativo` y `--guardados ~/.config/bfmc/lane_detection.yaml`
 (lo guardado con el visor, le gana al `params.yaml`).
 
-**Filtros extra (solo en el script, apagados por defecto como en el nodo).**
+**El script ya no modifica el detector.** Usa solo `detectores.crear(...)` y
+`detector.analizar(...)` del paquete, como el nodo. Lo de abajo es la historia de cómo se
+eligieron los pasos: los flags que se nombran se probaron con una clase que heredaba del
+detector y que se sacó. Los seis elegidos ahora son parámetros del paquete (ver "Flags elegidos"
+más abajo). El código de los demás (`--tapar`, `--filtro-ancho`, `--guiado`, `--tapar-lineas`,
+`--tapar-recto`, `--un-trazo`) quedó en el commit `decd896` por si hace falta volver a probarlos.
+
+**Filtros extra (historia; ya no existen como flags).**
 `--filtro-ancho 0.06` borra en la vista cenital las manchas blancas más anchas que 6 cm (el
 interior de cajas y barandas). `--tapar 0.10` pone en negro lo que esté a más de 10 cm hacia
 afuera de una línea válida reciente; con `--guiado`, si solo una línea es válida, también lo
@@ -102,8 +109,8 @@ porque los videos no traen la velocidad: en el auto el Kalman usa la real.
 **Ya están en el paquete.** Son los parámetros `blob_max_width_m`, `parallel_fit`,
 `paired_start`, `anchor_mask`, `edge_bright_fraction` y `near_side_wins` del `params.yaml`,
 prendidos por defecto: el script los hace sin flags y el auto también. Correr sin flags da el
-mismo `carril.csv`, byte a byte, que antes con los flags (los tres videos). Los flags siguen
-andando, pero solo pisan el valor del parámetro; para apagar uno, un `--params` con `0` / `false`.
+mismo `carril.csv`, byte a byte, que antes con los flags (los tres videos). Los flags ya no
+existen: para apagar uno, un `--params` con el parámetro en `0` / `false`.
 
 ### `--ancla`: tapar lo que está más allá de la línea más cercana
 
