@@ -138,8 +138,13 @@ lane_detection:
     # calibración [sin calibrar: valores típicos de la D435 a 640 x 480].
     camera_intrinsics: [615.0, 615.0, 320.0, 240.0, 640.0, 480.0]
     # Rectángulo del piso que muestra la vista cenital, medido desde el pie de la cámara.
-    calib_forward_near_m: 0.35       # [m] borde de abajo de la vista cenital (más cerca, la cámara no ve las líneas)
-    calib_forward_far_m: 0.95        # [m] borde de arriba
+    # Borde de abajo: queda a propósito fuera de la imagen (la cámara ve el piso desde ~0,26 m),
+    # para que la vista cenital arranque pegada al auto; la franja más cercana sale negra, sin datos.
+    calib_forward_near_m: 0.20       # [m] borde de abajo de la vista cenital
+    # Borde de arriba: 0,75 y no 0,90. Con 0,90 entra la parte de la curva cerrada que se pone
+    # horizontal en la vista cenital, la parábola x(y) no la ajusta (residuo 0,044 m > max_residual_m
+    # 0,02) y el carril se pierde (captura 2026-12-08_231418, cuadro 426).
+    calib_forward_far_m: 0.75        # [m] borde de arriba
     calib_half_width_m: 0.40         # [m] mitad del ancho (antes 0,25: en las curvas cerradas la línea de afuera salía de la vista)
 
     # Calibración con la profundidad de la D435 (ver README, "Cómo calibrarlo"). Con el auto
