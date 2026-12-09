@@ -6,7 +6,7 @@ from bfmc_control.control_logic import (
     ControlConfig, ControlLogic, curvatura_confiable, LaneInput,
 )
 from bfmc_control.pure_pursuit import PurePursuitConfig
-from bfmc_interfaces.msg import LaneState
+from bfmc_interfaces.msg import HardwareStatus, LaneState
 from rcl_interfaces.msg import SetParametersResult
 import rclpy
 from rclpy.node import Node
@@ -30,6 +30,9 @@ PARAMETROS_DE_PURE_PURSUIT = (
     'lookahead_curve_m', 'lookahead_curve_kappa',
 )
 
+# Estado del ESP32 en el que el auto se mueve (bfmc_interfaces/HardwareStatus).
+ESTADO_EN_MARCHA = 'RUNNING'
+
 # Nombres de los modos de LaneState, para el log.
 MODOS = {LaneState.MODE_TWO_LINES: 'DOS', LaneState.MODE_ONE_LINE: 'UNA',
          LaneState.MODE_PREDICTED: 'PRED', LaneState.MODE_LOST: 'PERD'}
@@ -52,6 +55,7 @@ class ControlNode(Node):
         super().__init__('control')
 
         self.declare_parameter('lane_topic', Parameter.Type.STRING)
+        self.declare_parameter('hardware_status_topic', Parameter.Type.STRING)
         self.declare_parameter('cmd_topic', Parameter.Type.STRING)
         self.declare_parameter('frame_id', Parameter.Type.STRING)
         for nombre in PARAMETROS_DE_LA_LOGICA + PARAMETROS_DE_PURE_PURSUIT:
@@ -62,12 +66,17 @@ class ControlNode(Node):
         self._frame_id = self.get_parameter('frame_id').value
         self._periodo_registro_s = self.get_parameter('curvature_log_period_s').value
         self._logic = ControlLogic(self._configuracion())
+        # Sin estado del ESP32 (por ejemplo, sin el puente lanzado) el auto no se mueve.
+        self._en_marcha = False
 
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
         self._publisher = self.create_publisher(
             AckermannDriveStamped, self.get_parameter('cmd_topic').value, qos)
         self._subscription = self.create_subscription(
             LaneState, self.get_parameter('lane_topic').value, self._on_lane, qos)
+        self._suscripcion_hardware = self.create_subscription(
+            HardwareStatus, self.get_parameter('hardware_status_topic').value,
+            self._on_hardware, qos)
 
         self.add_on_set_parameters_callback(self._al_cambiar_parametros)
         self.get_logger().info('control iniciado')
@@ -98,6 +107,10 @@ class ControlNode(Node):
         self._logic.set_config(configuracion)
         return SetParametersResult(successful=True)
 
+    def _on_hardware(self, msg: HardwareStatus):
+        """Recuerda si el auto está en marcha: con el auto detenido el PID no acumula."""
+        self._en_marcha = msg.esp32_state == ESTADO_EN_MARCHA
+
     def _on_lane(self, msg: LaneState):
         now = self.get_clock().now()
         carril = LaneInput(
@@ -109,7 +122,7 @@ class ControlNode(Node):
             reference_distance_m=msg.reference_distance_m,
             curvature_std=msg.curvature_std,
         )
-        salida = self._logic.update(carril, now.nanoseconds / 1e9)
+        salida = self._logic.update(carril, now.nanoseconds / 1e9, en_marcha=self._en_marcha)
         self._registrar_curvatura(msg, carril, salida)
 
         comando = AckermannDriveStamped()

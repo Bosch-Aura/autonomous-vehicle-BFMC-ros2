@@ -251,7 +251,10 @@ class Resultado:
 
 def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=0.1,
            lane_cambios=None, ctrl_cambios=None, fps=30.0, detector='hsv_ventanas',
-           t_max=None, salida_m=None, kalman=None):
+           t_max=None, salida_m=None, kalman=None, espera_s=0.0):
+    """espera_s: segundos detenido antes de arrancar (el ESP32 en STOPPED) con el sistema
+    corriendo, como en la pista: el control sigue calculando y el tracker predice con la
+    velocidad comandada, aunque el auto no se mueva."""
     marcas = marcas or Marcas()
     track = Track(segs)
     det = detectores.crear(lane_config(detector=detector, **(lane_cambios or {})))
@@ -278,8 +281,10 @@ def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=
     lost_desde = None
     streak = 0
     salida_m = LANE_W / 2 if salida_m is None else salida_m
-    t_max = t_max or (track.total - s0) / max(v, 0.05) + 3.0
+    t_max = (t_max or (track.total - s0) / max(v, 0.05) + 3.0) + espera_s
+    acepta_marcha = 'en_marcha' in ControlLogic.update.__code__.co_varnames
     while t < t_max:
+        en_marcha = t >= espera_s
         S, D = track.sd(np.array([x]), np.array([y]))
         s_car, d_car = float(S[0]), float(D[0])
         if not math.isfinite(d_car) or s_car > track.total - 0.7:
@@ -295,7 +300,7 @@ def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=
             r = det.detect(img, tracker.previas(t), tracker.centro_previo(t))
         except Exception as e:  # noqa
             res.errores.append(repr(e)); break
-        tl = tracker.update(r, t, v, ultimo_cmd)
+        tl = tracker.update(r, t, v, ultimo_cmd)   # como en el auto: la velocidad comandada
         res.frames += 1
         res.modos[tl.mode] += 1
         if tl.mode == MODE_LOST:
@@ -319,8 +324,11 @@ def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=
                 res.lado_errado += 1
                 if len(res.lado_errado_t) < 6:
                     res.lado_errado_t.append((round(t, 2), round(tl.lateral_error_m, 3), round(verdad, 3), tl.mode))
-        out = ctrl.update(LaneInput(tl.detected, tl.lateral_error_m, tl.heading_error_rad,
-                                    tl.confidence, tl.curvature, xr - CAM_TO_AXLE), t)
+        entrada = LaneInput(tl.detected, tl.lateral_error_m, tl.heading_error_rad,
+                            tl.confidence, tl.curvature, xr - CAM_TO_AXLE,
+                            getattr(tl, 'curvature_std', math.nan))
+        out = (ctrl.update(entrada, t, en_marcha=en_marcha) if acepta_marcha
+               else ctrl.update(entrada, t))
         kc = track.curv_at(s_car + 0.3)
         if kc != 0 and out.steering_rad * kc < -0.05:
             res.giro_contrario += 1
@@ -328,10 +336,11 @@ def correr(nombre, segs, marcas=None, s0=0.2, d0=0.0, yaw0=0.0, v=None, latency=
         cola.append((t + latency, out.steering_rad, out.speed_mps))
         while cola and cola[0][0] <= t + 1e-9:
             _, steer, v_cmd = cola.pop(0)
-        # Bicicleta (eje trasero).
-        x += v * math.cos(th) * dt
-        y += v * math.sin(th) * dt
-        th += v / L * math.tan(steer) * dt
+        # Bicicleta (eje trasero). Detenido mientras espera.
+        va = v if en_marcha else 0.0
+        x += va * math.cos(th) * dt
+        y += va * math.sin(th) * dt
+        th += va / L * math.tan(steer) * dt
         t += dt
     res.s_final = round(s_car, 2)
     return res

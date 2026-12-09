@@ -66,6 +66,9 @@ class AlgoritmoDeGiro(ABC):
     def al_perder_el_carril(self) -> None:
         """Se llama en cada ciclo sin carril usable. Por defecto no hace nada."""
 
+    def al_detenerse(self) -> None:
+        """Se llama en cada ciclo con el auto detenido. Por defecto no hace nada."""
+
     @abstractmethod
     def calcular(self, cfg: ControlConfig, lane: LaneInput, now: float) -> Tuple[float, float]:
         """Devuelve (giro objetivo [rad], velocidad [m/s]) con el carril usable.

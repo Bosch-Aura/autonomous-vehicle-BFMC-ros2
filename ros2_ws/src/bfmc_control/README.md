@@ -11,13 +11,14 @@ Calcular el comando de seguimiento de carril. **No decide** si el auto frena o m
 | Dirección | Parámetro | Topic | Tipo | Descripción |
 |---|---|---|---|---|
 | Se suscribe | `lane_topic` | `/perception/lane` | `bfmc_interfaces/LaneState` | Estado del carril |
+| Se suscribe | `hardware_status_topic` | `/hardware/status` | `bfmc_interfaces/HardwareStatus` | Si el auto está en marcha (`esp32_state` RUNNING) |
 | Publica | `cmd_topic` | `/control/lane_cmd` | `ackermann_msgs/AckermannDriveStamped` | Dirección (rad, positivo a la izquierda) y velocidad (m/s) |
 
 ## Cómo funciona
 
 1. El error es `desvío lateral + heading_weight_m_per_rad * error de rumbo`.
 2. Los errores menores a `deadband_m` se ignoran.
-3. PID: `kp * error + integral + kd * derivada`, más el término de curvatura `curvature_ff_gain * atan(wheelbase_m * curvatura)`: el giro que la curva pide aunque el auto vaya centrado. La curvatura se toma si es confiable: con el Kalman de lane_detection, si su desviación estándar (`curvature_std` del LaneState) es ≤ `curvature_ff_max_std`, con una o dos líneas; sin filtro (o con `curvature_ff_max_std` en 0), con confianza ≥ `curvature_ff_min_confidence` (dos líneas; con una es ruido). Por la confianza sola el término se apagaba al entrar en cada curva cerrada, donde solo se ve la línea de afuera (prueba del 2026-12-08). Además, se limita a `curvature_ff_max` y la última se sostiene `curvature_ff_hold_s`. No cambia la velocidad. El término integral está acotado por `integral_limit_rad` (anti-windup).
+3. PID: `kp * error + integral + kd * derivada`, más el término de curvatura `curvature_ff_gain * atan(wheelbase_m * curvatura)`: el giro que la curva pide aunque el auto vaya centrado. La curvatura se toma si es confiable: con el Kalman de lane_detection, si su desviación estándar (`curvature_std` del LaneState) es ≤ `curvature_ff_max_std`, con una o dos líneas; sin filtro (o con `curvature_ff_max_std` en 0), con confianza ≥ `curvature_ff_min_confidence` (dos líneas; con una es ruido). Por la confianza sola el término se apagaba al entrar en cada curva cerrada, donde solo se ve la línea de afuera (prueba del 2026-12-08). Además, se limita a `curvature_ff_max` y la última se sostiene `curvature_ff_hold_s`. No cambia la velocidad. El término integral está acotado por `integral_limit_rad` (anti-windup) y, con el auto detenido (el ESP32 no está en RUNNING, o no hay estado), no se acumula: el giro se sigue calculando y mandando, pero el PID arranca de cero al ponerse en marcha. Antes se cargaba hasta el tope (~8°) con el auto quieto y arrancaba girado hacia un lado (prueba del 2026-12-09).
 4. La salida se satura a `max_steer_rad`, se filtra con `filter_alpha` y se limita su velocidad de cambio a `max_steer_rate_rad_s`.
 5. La velocidad baja al girar: `cruise_speed_mps * (1 - slowdown_gain * |giro| / max_steer_rad)`.
 6. Piso con giro grande (con carril, para los dos algoritmos): si `|giro| >= turn_min_speed_steer_rad`, la velocidad no baja de `turn_min_speed_mps`. Con las ruedas giradas el motor necesita más duty: el 2026-12-09, con 25° sobre la tela y 0,32 m/s (duty ~214), zumbaba y no movía el auto. Una velocidad 0 no se toca.
@@ -57,7 +58,7 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 
 | Parámetro | Unidad | Descripción |
 |---|---|---|
-| `lane_topic`, `cmd_topic`, `frame_id` | — | Nombres de topics y frame |
+| `lane_topic`, `cmd_topic`, `hardware_status_topic`, `frame_id` | — | Nombres de topics y frame |
 | `kp`, `ki`, `kd` | rad/m, rad/(m·s), rad·s/m | Ganancias del PID |
 | `heading_weight_m_per_rad` | m/rad | Peso del error de rumbo frente al desvío |
 | `deadband_m` | m | Zona muerta |

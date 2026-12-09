@@ -60,15 +60,20 @@ class ControlLogic:
             self._algoritmo = algoritmos.crear(config.algorithm)
         self._config = config
 
-    def update(self, lane: LaneInput, now: float) -> ControlOutput:
+    def update(self, lane: LaneInput, now: float, en_marcha: bool = True) -> ControlOutput:
         """Calcula el comando para el estado del carril recibido.
 
         Args:
             lane: estado del carril.
             now: instante actual en segundos. Lo provee quien llama.
+            en_marcha: False con el auto detenido (el ESP32 no está en RUNNING). El giro se
+                sigue calculando, pero el algoritmo no acumula memoria (el integral del PID):
+                si no, se carga con el auto quieto y arranca girado.
         """
         cfg = self._config
         usable = lane.detected and lane.confidence >= cfg.min_confidence
+        if not en_marcha:
+            self._algoritmo.al_detenerse()
 
         if not usable:
             self._algoritmo.al_perder_el_carril()
@@ -76,6 +81,8 @@ class ControlLogic:
             return ControlOutput(steer, cfg.cruise_speed_mps * cfg.lost_speed_factor)
 
         objetivo, velocidad = self._algoritmo.calcular(cfg, lane, now)
+        if not en_marcha:
+            self._algoritmo.al_detenerse()      # y al arrancar, empieza de cero
         steer = self._dar_forma(limitar(objetivo, cfg.max_steer_rad), now)
         if cfg.algorithm == PID:
             # El PID baja la velocidad según cuánto gira (slowdown_gain), como siempre.

@@ -26,6 +26,10 @@ class Pid(AlgoritmoDeGiro):
         """Descarga el integral y el derivativo; la curvatura sostenida queda."""
         self._reiniciar_pid()
 
+    def al_detenerse(self) -> None:
+        """Con el auto quieto el error no cambia por el giro: el integral no se acumula."""
+        self._reiniciar_pid()
+
     def _reiniciar_pid(self):
         self._integral_rad = 0.0
         self._prev_error = None

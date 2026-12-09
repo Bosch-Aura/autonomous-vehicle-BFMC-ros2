@@ -5,6 +5,8 @@ control:
   ros__parameters:
     lane_topic: /perception/lane       # topic del que lee el estado del carril
     cmd_topic: /control/lane_cmd       # topic en el que publica el comando
+    # Estado del ESP32: con el auto detenido (no RUNNING) el integral del PID no se acumula.
+    hardware_status_topic: /hardware/status
     frame_id: base_link                # frame del encabezado del comando
 
     # PID sobre el error = desvío lateral + heading_weight * error de rumbo.

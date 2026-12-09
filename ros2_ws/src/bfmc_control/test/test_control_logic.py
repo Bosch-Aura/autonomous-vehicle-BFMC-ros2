@@ -82,6 +82,30 @@ def test_el_integral_se_descarga_cuando_el_error_cambia_de_signo():
     assert control.update(carril(lateral=-0.125), now=2.0).steering_rad == pytest.approx(0.0)
 
 
+def test_con_el_auto_detenido_el_integral_no_se_carga():
+    # Pista 2026-12-09: con el ESP32 en STOPPED el control seguía calculando y el integral
+    # llegaba al tope (~8°); el auto arrancaba girado hacia un lado y entraba mal a la curva.
+    control = logica(kp=0.0, ki=1.0, integral_limit_rad=0.15)
+    for paso in range(40):
+        salida = control.update(carril(lateral=0.125), now=float(paso), en_marcha=False)
+    assert salida.steering_rad == pytest.approx(0.0)
+
+
+def test_al_arrancar_el_integral_empieza_de_cero():
+    control = logica(kp=0.0, ki=1.0)
+    for paso in range(10):
+        control.update(carril(lateral=0.125), now=float(paso), en_marcha=False)
+    assert control.update(carril(lateral=0.125), now=10.0).steering_rad == pytest.approx(0.0)
+    assert control.update(carril(lateral=0.125), now=11.0).steering_rad == pytest.approx(0.125)
+
+
+def test_con_el_auto_detenido_el_proporcional_sigue_respondiendo():
+    # El giro con el auto quieto se sigue mandando (el servo lo aplica): solo no se acumula.
+    control = logica(kp=1.0, ki=1.0)
+    assert control.update(carril(lateral=0.125), now=0.0, en_marcha=False).steering_rad == (
+        pytest.approx(0.125))
+
+
 # --- término derivativo ----------------------------------------------------------
 
 def test_el_derivativo_reacciona_al_cambio_del_error():
