@@ -109,6 +109,13 @@ if [ "${#faltan[@]}" -gt 0 ]; then
 fi
 
 mkdir -p "$LOGS"
+# Los logs de la corrida anterior se guardan antes de pisarlos: /tmp se borra al reiniciar la
+# Jetson y cada lanzamiento reescribe los archivos.
+REGISTROS="${REGISTROS:-$HOME/registros}"
+if ls "$LOGS"/*.log > /dev/null 2>&1; then
+  anterior="$REGISTROS/sistema/$(date -r "$LOGS/$(ls -t "$LOGS" | head -1)" +%Y-%m-%d_%H%M%S)"
+  mkdir -p "$anterior" && cp "$LOGS"/*.log "$anterior"/ && echo "Logs de la corrida anterior guardados en $anterior"
+fi
 pids=()
 nombres=()
 
@@ -138,6 +145,8 @@ if $auto; then
   [ -n "$lane" ] && opciones+=("lane_detector:=$lane")
   [ -n "$control" ] && opciones+=("control_algorithm:=$control")
   lanzar sistema ros2 launch bfmc_bringup system.launch.py "${opciones[@]}"
+  # Graba en disco lo del ESP32 con el comando, la decisión y el carril (~/registros/esp32/).
+  lanzar registrador ros2 run bfmc_hardware_bridge registrar_esp32 "$REGISTROS/esp32"
 else
   lanzar camara ros2 launch bfmc_camera camera.launch.py
   # Arranca apagado (no carga el modelo ni gasta CPU): se prende desde el visor.

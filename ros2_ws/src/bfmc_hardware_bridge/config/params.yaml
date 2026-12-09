@@ -19,7 +19,7 @@ hardware_bridge:
     cmd_topic: /cmd/drive              # comando final (ackermann_msgs/AckermannDriveStamped)
     status_topic: /hardware/status
     status_frame_id: base_link
-    status_rate_hz: 2.0                # [Hz] frecuencia de /hardware/status
+    status_rate_hz: 10.0               # [Hz] frecuencia de /hardware/status (10 desde 2026-12-09: el registrador del ESP32 la graba; antes 2)
     esp32_log_topic: /hardware/esp32_log  # std_msgs/String: cada línea que manda el ESP32, tal cual (EVENT y log)
     arm_service: /hardware/arm         # std_srvs/Trigger: rearma el ESP32 después de un FAULT
     stop_service: /hardware/stop       # std_srvs/SetBool: true detiene (STOPPED), false vuelve a arrancar

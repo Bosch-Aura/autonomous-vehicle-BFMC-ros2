@@ -28,6 +28,7 @@ setup(
     entry_points={
         'console_scripts': [
             'hardware_bridge = bfmc_hardware_bridge.hardware_bridge_node:main',
+            'registrar_esp32 = bfmc_hardware_bridge.registrador:main',
         ],
     },
 )
