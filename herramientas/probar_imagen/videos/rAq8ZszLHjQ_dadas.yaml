@@ -1,8 +1,7 @@
 # Geometría de "rAq8ZszLHjQ_BFMC 2026 Qualification Video - Team DaDas.mp4" (pista BFMC
 # interior, auto 1:10). Grabación de pantalla 1280x720: la cámara es el panel de arriba al
 # medio (327x249). El panel es estable de 4 s a 162 s; antes y después cambia la pantalla.
-#   python probar_imagen.py "<video>" --params videos/rAq8ZszLHjQ_dadas.yaml --desde 4 --hasta 162 \
-#       --componentes 0.03 --paralelas --pares --ancla --sin-bordes 0.25 --cerca-manda --velocidad 0
+#   python probar_imagen.py "<video>" --params videos/rAq8ZszLHjQ_dadas.yaml --desde 4 --hasta 162
 #
 # Geometría estimada (sin calibración) del cuadro recto de 4-5,5 s:
 # - Punto de fuga de las dos líneas en y = 62 px (x = 169, centro 163): las rectas salen

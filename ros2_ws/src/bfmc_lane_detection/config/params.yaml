@@ -33,6 +33,17 @@ lane_detection:
     # borran antes de buscar líneas e intersecciones. Una fila del carril corta 1 a 3. 0 = apagado.
     crosswalk_min_stripes: 4
     crosswalk_margin_m: 0.08         # [m] [asumido]
+    # Limpieza y búsqueda elegidas con herramientas/probar_imagen (A2-158): con los mismos valores
+    # mejoran o no empeoran los tres videos de prueba (A2y_jctimyE, YFufC0GZ20Y, rAq8ZszLHjQ).
+    # Ver herramientas/probar_imagen/README.md. Cada uno se apaga con 0 / false.
+    edge_bright_fraction: 0.25       # borra bordes entre dos pisos (no líneas pintadas): la mancha
+                                     # se va si más que esta fracción de su alrededor es tan clara como ella
+    blob_max_width_m: 0.03           # [m] de las manchas con ancho medio mayor (cajas, línea de pare)
+                                     # se borran las filas anchas; una línea mide ~2 cm
+    anchor_mask: true                # tapar lo que está más allá de la línea más cercana al auto
+    paired_start: true               # arrancar las ventanas en el par de picos a un ancho de carril
+    parallel_fit: true               # con las dos líneas, ajustarlas juntas con la misma forma
+    near_side_wins: true             # si no son pareja, queda la que tiene más píxeles cerca del auto
 
     # 1b. Detector l_adaptativo: un píxel es blanco si su L supera en l_offset al promedio de
     # su vecindad (l_block_size_px) Y además L >= l_min (así el asfalto claro no pasa).

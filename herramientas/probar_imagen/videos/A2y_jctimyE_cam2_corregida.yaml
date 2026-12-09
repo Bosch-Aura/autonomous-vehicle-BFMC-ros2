@@ -1,8 +1,7 @@
 # Geometría de la cámara de A2y_jctimyE_cam2_corregida.mp4 (Carolo, la otra cámara de la
 # misma carrera que cam1, 376x236). El auto va por el carril de la IZQUIERDA: la continua
 # queda a la izquierda y la discontinua a la derecha.
-#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam2_corregida.yaml \
-#       --componentes 0.03 --paralelas --pares
+#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam2_corregida.yaml
 #
 # Parte de los valores de cam1 (misma pista, mismo tipo de lente y de video). Cambia:
 # - cx 245, cerca del punto de fuga (x ~ 265): esta cámara apunta hacia la derecha.
