@@ -77,6 +77,10 @@
              padding: 6px; border: 1px solid var(--borde); border-radius: 6px;
              background: var(--fondo); color: var(--texto); }
   .fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .registro { max-height: 14em; overflow-y: auto; margin: 6px 0 0; padding: 4px 6px;
+              font: 11px ui-monospace, monospace; white-space: pre-wrap; word-break: break-all;
+              border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); }
+  .registro .mal { font-weight: 600; }
   .deslizador { display: block; margin: 6px 0 2px; }
   .deslizador span { display: flex; justify-content: space-between; }
   .deslizador input { width: 100%; }
@@ -269,6 +273,23 @@
     </div>
 
     <div class="tarjeta">
+      <h2>ESP32 <small id="estado-esp32">sin conexión</small></h2>
+      <table>
+        <tr><td>Estado · por qué</td><td><span id="e-estado">--</span> · <span id="e-stopped-by">--</span></td></tr>
+        <tr><td>Duty aplicado / mandado</td><td><span id="e-pwm">--</span> / <span id="e-duty">--</span></td></tr>
+        <tr><td>Servo aplicado / mandado</td><td><span id="e-steer">--</span> / <span id="e-servo">--</span></td></tr>
+        <tr><td>Obstáculo · retenido</td><td><span id="e-obstaculo">--</span> · <span id="e-held">--</span></td></tr>
+        <tr><td>Comando de ROS</td><td id="e-comando">--</td></tr>
+        <tr><td>Rechazos · vencidos</td><td><span id="e-rechazos">--</span> · <span id="e-vencidos">--</span></td></tr>
+        <tr><td>Último rechazo</td><td id="e-ultimo-rechazo">--</td></tr>
+      </table>
+      <div class="registro" id="e-registro"></div>
+      <details><summary>Cómo funciona</summary>
+        <p>"Aplicado" es lo que el ESP32 confirma que hizo; "mandado", lo que le pidió el puente en el último ciclo. Si el comando de ROS tiene más de <code>cmd_timeout_s</code>, el puente manda velocidad 0 ("vencido"). Abajo, las últimas líneas que mandó el ESP32 tal cual (<code>/hardware/esp32_log</code>), con la hora de esta computadora; en rojo, las que explican una frenada.</p>
+      </details>
+    </div>
+
+    <div class="tarjeta">
       <h2>Carril</h2>
       <table>
         <tr><td>Modo · detectado</td><td><span id="d-modo">--</span> · <span id="d-detected">--</span></td></tr>
@@ -335,6 +356,10 @@ const SERVICIO_STOP = '/hardware/stop';
 const SERVICIO_ARMAR = '/hardware/arm';
 const SERVICIO_DESTRABAR = '/hardware/obstacle_reset';
 const TOPIC_HARDWARE = '/hardware/status';
+const TOPIC_ESP32_LOG = '/hardware/esp32_log';
+const LINEAS_DEL_REGISTRO = 30;
+// Líneas del ESP32 que explican una frenada: se pintan en rojo.
+const LINEA_DE_FRENADA = /CMD_REJECTED|STOPPED_BY|OBSTACLE|WATCHDOG|ESTOP|BRAKE_NOW|FATAL|SYSTEM_READY|>>>|overflow/;
 const TOPIC_ESTADO = '/vehicle/state';
 const NOMBRES_DECISION = ['arrancando', 'siguiendo el carril', 'en maniobra', 'EMERGENCIA'];
 const NOMBRES_MODO = ['dos líneas', 'una línea', 'predicho', 'PERDIDO'];   // LaneState.MODE_*
@@ -1021,6 +1046,11 @@ function conectar() {
       op: 'subscribe', topic: TOPIC_ESTADO, type: 'bfmc_interfaces/msg/VehicleState',
       throttle_rate: 200, queue_length: 1,
     }));
+    // Sin throttle: cada línea del ESP32 cuenta.
+    socket.send(JSON.stringify({
+      op: 'subscribe', topic: TOPIC_ESP32_LOG, type: 'std_msgs/msg/String', queue_length: 50,
+    }));
+    fijarEstado('estado-esp32', 'conectado', 'ok');
   };
   socket.onmessage = (evento) => {
     let msg;
@@ -1034,6 +1064,7 @@ function conectar() {
     if (msg.op === 'publish' && msg.topic === TOPIC_SENALES && msg.msg) mostrarSenales(msg.msg);
     if (msg.op === 'publish' && msg.topic === TOPIC_HARDWARE && msg.msg) mostrarHardware(msg.msg);
     if (msg.op === 'publish' && msg.topic === TOPIC_ESTADO && msg.msg) mostrarDecision(msg.msg);
+    if (msg.op === 'publish' && msg.topic === TOPIC_ESP32_LOG && msg.msg) agregarAlRegistro(msg.msg.data);
     if (msg.op === 'service_response' && pendientes[msg.id]) {
       const pendiente = pendientes[msg.id];
       delete pendientes[msg.id];
@@ -1073,6 +1104,7 @@ function desconectar() {
   fijarEstado('estado-datos', 'desconectado', 'suave');
   fijarEstado('estado-ajustes', 'sin conexión', 'suave');
   fijarEstado('estado-auto', 'sin conexión', 'suave');
+  fijarEstado('estado-esp32', 'sin conexión', 'suave');
 }
 
 function copiar() {
@@ -1218,6 +1250,42 @@ function mostrarHardware(msg) {
   // Sin lecturas puede ser espacio abierto (normal) o el sensor desconectado.
   fijarEstado('a-sensor', msg.ultrasonic_silent ? 'sin lecturas (nada cerca o desconectado)'
     : 'midiendo', msg.ultrasonic_silent ? 'suave' : 'ok');
+  mostrarEsp32(msg);
+}
+
+// Panel ESP32: lo que el ESP32 aplicó contra lo que le mandó el puente, y por qué frena.
+function mostrarEsp32(msg) {
+  const estado = msg.esp32_state || '';
+  fijarEstado('e-estado', estado || 'sin informar',
+    estado === 'RUNNING' ? 'ok' : (estado === 'FAULT' ? 'mal' : 'suave'));
+  fijarEstado('e-stopped-by', msg.stopped_by || '--', msg.stopped_by ? 'mal' : 'suave');
+  const entero = (v) => (v === null || v === undefined ? '--' : String(v));
+  fijarEstado('e-pwm', entero(msg.speed_pwm),
+    msg.commanded_duty > 0 && msg.speed_pwm === 0 ? 'mal' : 'suave');
+  fijarEstado('e-duty', entero(msg.commanded_duty));
+  fijarEstado('e-steer', entero(msg.steer_angle));
+  fijarEstado('e-servo', entero(msg.commanded_servo));
+  const cm = Number.isFinite(msg.obstacle_distance_m)
+    ? ' a ' + Math.round(msg.obstacle_distance_m * 100) + ' cm' : '';
+  fijarEstado('e-obstaculo', msg.obstacle_stop ? 'sí' + cm : 'no', msg.obstacle_stop ? 'mal' : 'ok');
+  fijarEstado('e-held', msg.held_pwm ? String(msg.held_pwm) : '--', msg.held_pwm ? 'mal' : 'suave');
+  const edad = Number.isFinite(msg.cmd_age_s) ? ' (' + Math.round(msg.cmd_age_s * 1000) + ' ms)' : '';
+  fijarEstado('e-comando', msg.cmd_stale ? 'VENCIDO, manda 0' + edad : 'vigente' + edad,
+    msg.cmd_stale ? 'mal' : 'ok');
+  fijarEstado('e-rechazos', entero(msg.reject_count), msg.reject_count ? 'mal' : 'suave');
+  fijarEstado('e-vencidos', entero(msg.stale_count), msg.stale_count ? 'mal' : 'suave');
+  fijarEstado('e-ultimo-rechazo', msg.last_reject || '--', msg.last_reject ? 'mal' : 'suave');
+}
+
+function agregarAlRegistro(texto) {
+  const caja = $('e-registro');
+  const pegadoAbajo = caja.scrollTop + caja.clientHeight >= caja.scrollHeight - 4;
+  const linea = document.createElement('div');
+  linea.textContent = new Date().toLocaleTimeString() + '  ' + texto;
+  if (LINEA_DE_FRENADA.test(texto)) linea.className = 'mal';
+  caja.appendChild(linea);
+  while (caja.childElementCount > LINEAS_DEL_REGISTRO) caja.firstElementChild.remove();
+  if (pegadoAbajo) caja.scrollTop = caja.scrollHeight;
 }
 
 function mostrarDecision(msg) {
