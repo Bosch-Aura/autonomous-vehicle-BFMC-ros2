@@ -34,6 +34,7 @@ class Pid(AlgoritmoDeGiro):
         self._integral_rad = 0.0
         self._prev_error = None
         self._prev_time = None
+        self._derivada = 0.0
 
     def calcular(self, cfg, lane, now):
         curvatura = self.curvatura.actualizar(cfg, lane, now)
@@ -51,7 +52,11 @@ class Pid(AlgoritmoDeGiro):
         if dt is not None:
             self._integral_rad = limitar(
                 self._integral_rad + cfg.ki * error * dt, cfg.integral_limit_rad)
-            derivativo = cfg.kd * (error - self._prev_error) / dt
+            derivada = (error - self._prev_error) / dt
+            self._derivada += cfg.derivative_filter_alpha * (derivada - self._derivada)
+            derivativo = cfg.kd * self._derivada
+            if cfg.derivative_limit_rad > 0.0:
+                derivativo = limitar(derivativo, cfg.derivative_limit_rad)
 
         giro = limitar(cfg.kp * error + self._integral_rad + derivativo
                        + self._termino_de_curvatura(cfg, now), cfg.max_steer_rad)

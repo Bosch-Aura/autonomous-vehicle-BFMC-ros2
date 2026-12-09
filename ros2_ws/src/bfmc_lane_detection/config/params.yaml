@@ -111,6 +111,15 @@ lane_detection:
     kalman_r_one_line: [0.0004, 0.01, 1.0]       # con una línea pesa menos (el doble de desvío)
     kalman_gate_chi2: 11.34          # descarta mediciones fuera del 99 % (chi-cuadrado, 3 grados de libertad)
     kalman_max_std_m: 0.1            # [m] incertidumbre del desvío con la que la confianza llega a 0
+    # Resguardos (grabación del 2026-12-09 18:25): al salir de una curva el detector tomó otra
+    # línea y el desvío saltó 16 cm en medio segundo; la compuerta de arriba lo dejó pasar porque
+    # la incertidumbre era grande. Un salto de desvío mayor que kalman_max_jump_m respecto de la
+    # predicción se descarta siempre (el auto se corre ~2 cm por cuadro). Y sin mediciones, la
+    # curvatura ya no se sostiene: pasado kalman_curvature_hold_s decae hacia 0 con constante
+    # kalman_curvature_decay_s (en la senda peatonal "inventaba" una curva). 0 = apagado.
+    kalman_max_jump_m: 0.08          # [m] [asumido: afinar en pista]
+    kalman_curvature_hold_s: 0.3     # [s]
+    kalman_curvature_decay_s: 0.3    # [s]
 
     # 4c. Fallback: sin líneas válidas se repite el último estado (MODE_PREDICTED) con la
     # confianza bajando hasta 0; pasado este tiempo, MODE_LOST y bfmc_decision frena.

@@ -60,6 +60,8 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 |---|---|---|
 | `lane_topic`, `cmd_topic`, `hardware_status_topic`, `frame_id` | — | Nombres de topics y frame |
 | `kp`, `ki`, `kd` | rad/m, rad/(m·s), rad·s/m | Ganancias del PID |
+| `derivative_filter_alpha` | — | Filtro de la derivada del error, en (0, 1]: 1 = sin filtro. 0,3: un salto de medición no se vuelve un golpe de giro |
+| `derivative_limit_rad` | rad | Tope de lo que aporta el derivativo (0 = sin tope). 0,05 (~3°) desde la grabación del 2026-12-09 18:25 |
 | `heading_weight_m_per_rad` | m/rad | Peso del error de rumbo frente al desvío |
 | `deadband_m` | m | Zona muerta |
 | `integral_limit_rad` | rad | Tope del término integral |

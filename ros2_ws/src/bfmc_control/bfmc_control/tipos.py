@@ -113,6 +113,12 @@ class ControlConfig:
     turn_min_speed_left_mps: float = 0.0
     turn_min_speed_right_mps: float = 0.0
     turn_min_speed_steer_rad: float = 0.0
+    # Término derivativo del PID (grabación del 2026-12-09 18:25): un salto de medición de
+    # 16 cm en un cuadro daba kd · 0,16 / 0,05 s = 0,64 rad, un golpe de giro de tope a tope.
+    # derivative_filter_alpha filtra la derivada (1 = sin filtro; menor = más suave) y
+    # derivative_limit_rad acota lo que aporta (0 = sin límite).
+    derivative_filter_alpha: float = 1.0
+    derivative_limit_rad: float = 0.0
     algorithm: str = PID
     pure_pursuit: Optional[PurePursuitConfig] = None
 
@@ -167,6 +173,10 @@ class ControlConfig:
                 and self.turn_min_speed_steer_rad > self.max_steer_rad):
             raise ValueError('turn_min_speed_steer_rad no puede superar max_steer_rad: el giro '
                              'nunca llegaría al umbral')
+        if not 0.0 < self.derivative_filter_alpha <= 1.0:
+            raise ValueError('derivative_filter_alpha debe estar en (0, 1]')
+        if self.derivative_limit_rad < 0.0:
+            raise ValueError('derivative_limit_rad no puede ser negativo')
         if self.algorithm not in ALGORITMOS:
             raise ValueError('algorithm debe ser uno de: %s' % ', '.join(ALGORITMOS))
         if self.algorithm == PURE_PURSUIT and self.pure_pursuit is None:

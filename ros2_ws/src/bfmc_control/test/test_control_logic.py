@@ -419,6 +419,35 @@ def test_el_giro_usa_todo_el_rango_hasta_max_steer_rad():
     assert logica(kp=100.0).update(carril(lateral=-1.0), now=0.0).steering_rad == -0.5
 
 
+# --- derivativo filtrado y acotado ------------------------------------------------------
+# Grabación del 2026-12-09 18:25: un salto de 16 cm en un cuadro daba un golpe de tope a tope.
+
+def test_un_salto_de_medicion_sin_resguardo_da_un_golpe_de_giro():
+    control = logica(kp=0.0, kd=0.2)
+    control.update(carril(lateral=0.0), now=0.0)
+    assert control.update(carril(lateral=-0.16), now=0.05).steering_rad == pytest.approx(-0.5)
+
+
+def test_con_el_derivativo_acotado_el_golpe_queda_en_el_tope():
+    control = logica(kp=0.0, kd=0.2, derivative_limit_rad=0.05)
+    control.update(carril(lateral=0.0), now=0.0)
+    assert control.update(carril(lateral=-0.16), now=0.05).steering_rad == pytest.approx(-0.05)
+
+
+def test_la_derivada_filtrada_responde_de_a_poco():
+    control = logica(kp=0.0, kd=0.2, derivative_filter_alpha=0.3)
+    control.update(carril(lateral=0.0), now=0.0)
+    salida = control.update(carril(lateral=-0.01), now=0.05)
+    assert salida.steering_rad == pytest.approx(0.2 * 0.3 * (-0.01 / 0.05))
+
+
+def test_con_alfa_1_y_sin_limite_el_derivativo_es_el_de_antes():
+    control = logica(kp=0.0, kd=0.2, derivative_filter_alpha=1.0, derivative_limit_rad=0.0)
+    control.update(carril(lateral=0.0), now=0.0)
+    salida = control.update(carril(lateral=-0.01), now=0.05)
+    assert salida.steering_rad == pytest.approx(0.2 * (-0.01 / 0.05))
+
+
 # --- validación de la configuración ---------------------------------------------------
 
 @pytest.mark.parametrize('cambio', [
@@ -440,6 +469,9 @@ def test_el_giro_usa_todo_el_rango_hasta_max_steer_rad():
     {'curvature_ff_hold_s': -0.1},
     {'curvature_ff_max_std': -0.1},
     {'cruise_speed_mps': -1.0},
+    {'derivative_filter_alpha': 0.0},
+    {'derivative_filter_alpha': 1.5},
+    {'derivative_limit_rad': -0.1},
     {'turn_min_speed_left_mps': -0.1},
     {'turn_min_speed_right_mps': -0.1},
     {'turn_min_speed_steer_rad': -0.1},

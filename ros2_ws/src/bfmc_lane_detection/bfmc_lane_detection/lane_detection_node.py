@@ -49,6 +49,7 @@ PARAMETROS_DECIMALES = (
     'lost_timeout_s', 'search_margin_m', 'kalman_max_std_m', 'kalman_gate_chi2',
     'side_memory_s', 'clahe_clip', 'kalman_wheelbase_m', 'kalman_camera_to_rear_axle_m',
     'floor_max_line_m', 'crosswalk_margin_m', 'edge_bright_fraction', 'blob_max_width_m',
+    'kalman_max_jump_m', 'kalman_curvature_hold_s', 'kalman_curvature_decay_s',
 )
 # Limpieza y búsqueda elegidas con herramientas/probar_imagen (A2-158).
 PARAMETROS_BOOLEANOS = ('anchor_mask', 'paired_start', 'parallel_fit', 'near_side_wins')
@@ -104,7 +105,8 @@ PARAMETROS_DEL_FILTRO = (
     'kalman_enabled', 'kalman_q', 'kalman_r_two_lines', 'kalman_r_one_line',
     'kalman_max_std_m', 'kalman_gate_chi2', 'kalman_wheelbase_m',
     'kalman_camera_to_rear_axle_m', 'calib_forward_near_m', 'calib_forward_far_m',
-    'reference_row_fraction')
+    'reference_row_fraction', 'kalman_max_jump_m', 'kalman_curvature_hold_s',
+    'kalman_curvature_decay_s')
 
 # Estado del ESP32 en el que el auto se mueve (bfmc_interfaces/HardwareStatus).
 ESTADO_EN_MARCHA = 'RUNNING'
@@ -299,7 +301,10 @@ class LaneDetectionNode(Node):
                        * (valor['calib_forward_far_m'] - valor['calib_forward_near_m']))
             filtro = LaneKalman(valor['kalman_q'], valor['kalman_r_two_lines'],
                                 valor['kalman_r_one_line'], valor['kalman_gate_chi2'],
-                                wheelbase_m=valor['kalman_wheelbase_m'], x_ref_m=x_ref_m)
+                                wheelbase_m=valor['kalman_wheelbase_m'], x_ref_m=x_ref_m,
+                                max_jump_m=valor['kalman_max_jump_m'],
+                                curvature_hold_s=valor['kalman_curvature_hold_s'],
+                                curvature_decay_s=valor['kalman_curvature_decay_s'])
         self._tracker.usar_kalman(filtro, valor['kalman_max_std_m'])
 
     def _on_comando(self, msg: AckermannDriveStamped):

@@ -253,3 +253,79 @@ def test_perdido_la_incertidumbre_de_la_curvatura_es_nan():
     tracker.update(medicion(0.0), 10.0, 0.3)
     estado = tracker.update(SIN_LINEAS, 11.0, 0.3)
     assert estado.mode == MODE_LOST and math.isnan(estado.curvature_std)
+
+
+# --- resguardos: salto de desvío imposible y curvatura sin mediciones --------------------
+# Grabación del 2026-12-09 18:25: al salir de una curva el desvío saltó 16 cm y el filtro lo
+# aceptó porque venía con incertidumbre grande; en la senda peatonal sostuvo una curvatura
+# vieja que llevó el giro al lado equivocado.
+
+def filtro_con_resguardos(**cambios):
+    valores = {'max_jump_m': 0.08, 'curvature_hold_s': 0.3, 'curvature_decay_s': 0.3}
+    valores.update(cambios)
+    return LaneKalman(Q, R_DOS, R_UNA, GATE, **valores)
+
+
+def test_con_incertidumbre_grande_un_salto_de_16_cm_se_descarta_igual():
+    kf = filtro_con_resguardos()
+    kf.reiniciar((0.04, 0.3, 0.85), True)
+    for _ in range(180):                      # 6 s solo prediciendo: la incertidumbre crece
+        kf.predecir(DT, 0.0)                  # tanto que la compuerta de Mahalanobis lo deja
+    assert not kf.corregir((-0.12, 0.3, 0.85), True)
+    assert kf.estado[0] == pytest.approx(0.04)
+
+
+def test_sin_el_limite_de_salto_la_misma_medicion_se_acepta():
+    kf = filtro_con_resguardos(max_jump_m=0.0)
+    kf.reiniciar((0.04, 0.3, 0.85), True)
+    for _ in range(180):
+        kf.predecir(DT, 0.0)
+    assert kf.corregir((-0.12, 0.3, 0.85), True)
+
+
+def test_un_cambio_de_desvio_chico_pasa_el_limite_de_salto():
+    kf = filtro_con_resguardos()
+    kf.reiniciar((0.0, 0.0, 0.0), True)
+    kf.predecir(DT, 0.0)
+    assert kf.corregir((0.03, 0.0, 0.0), True)
+
+
+def test_sin_mediciones_la_curvatura_se_sostiene_y_despues_decae_a_cero():
+    kf = filtro_con_resguardos()
+    kf.reiniciar((0.0, 0.0, 1.0), True)
+    for _ in range(int(round(0.3 / DT))):        # dentro del plazo: se sostiene
+        kf.predecir(DT, 0.0)
+    assert kf.estado[2] == pytest.approx(1.0)
+    for _ in range(int(round(0.3 / DT))):        # una constante de tiempo después
+        kf.predecir(DT, 0.0)
+    assert kf.estado[2] == pytest.approx(math.exp(-1.0), rel=0.02)
+    for _ in range(60):
+        kf.predecir(DT, 0.0)
+    assert abs(kf.estado[2]) < 0.01
+
+
+def test_una_medicion_aceptada_vuelve_a_contar_el_plazo_de_la_curvatura():
+    kf = filtro_con_resguardos()
+    kf.reiniciar((0.0, 0.0, 1.0), True)
+    for _ in range(int(round(0.25 / DT))):
+        kf.predecir(DT, 0.0)
+    assert kf.corregir((0.0, 0.0, 1.0), True)
+    for _ in range(int(round(0.25 / DT))):
+        kf.predecir(DT, 0.0)
+    assert kf.estado[2] == pytest.approx(1.0, abs=0.02)
+
+
+def test_sin_decaimiento_la_curvatura_se_sostiene_como_antes():
+    kf = filtro_con_resguardos(curvature_decay_s=0.0)
+    kf.reiniciar((0.0, 0.0, 1.0), True)
+    for _ in range(60):
+        kf.predecir(DT, 0.0)
+    assert kf.estado[2] == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize('cambio', [
+    {'max_jump_m': -0.1}, {'curvature_hold_s': -0.1}, {'curvature_decay_s': -0.1},
+])
+def test_resguardos_negativos_se_rechazan(cambio):
+    with pytest.raises(ValueError):
+        filtro_con_resguardos(**cambio)

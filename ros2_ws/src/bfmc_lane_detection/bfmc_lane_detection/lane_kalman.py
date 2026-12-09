@@ -22,6 +22,19 @@ La medición es el estado completo (H = I). Q está por segundo, así el filtro 
 igual a cualquier cantidad de cuadros por segundo. Las mediciones demasiado lejos de la
 predicción (distancia de Mahalanobis al cuadrado mayor a `gate_chi2`; 11,34 es el 99 %
 de una chi-cuadrado con 3 grados de libertad) se descartan: es un reflejo o un salto.
+
+Dos resguardos más (grabación del 2026-12-09 18:25, rama del Kalman):
+
+- Salto de desvío imposible (`max_jump_m`): después de un rato sin mediciones la
+  incertidumbre crece y la compuerta de Mahalanobis deja pasar casi cualquier cosa. Al salir
+  de una curva el detector tomó otra línea como borde izquierdo y el desvío saltó 16 cm en
+  medio segundo, cuando el auto avanza ~2 cm por cuadro. Se descarta toda medición cuyo
+  desvío se aleja de la predicción más que `max_jump_m`, sin importar la incertidumbre.
+- Curvatura sin medición (`curvature_hold_s`, `curvature_decay_s`): sin mediciones el filtro
+  sostenía la última curvatura y la seguía integrando en el rumbo y el desvío. Al cruzar la
+  senda peatonal "inventó" una curva a la derecha que después llevó el giro para ese lado.
+  Pasado `curvature_hold_s` sin una medición aceptada, la curvatura decae hacia 0 con
+  constante de tiempo `curvature_decay_s`.
 """
 import math
 from typing import Optional, Sequence
@@ -41,11 +54,24 @@ class LaneKalman:
 
     def __init__(self, q: Sequence[float], r_two_lines: Sequence[float],
                  r_one_line: Sequence[float], gate_chi2: float,
-                 wheelbase_m: float = 0.0, x_ref_m: float = 0.0):
-        """`wheelbase_m` > 0 activa el término del giro propio; 0 lo apaga."""
+                 wheelbase_m: float = 0.0, x_ref_m: float = 0.0, max_jump_m: float = 0.0,
+                 curvature_hold_s: float = 0.0, curvature_decay_s: float = 0.0):
+        """`wheelbase_m` > 0 activa el término del giro propio; 0 lo apaga.
+
+        `max_jump_m` > 0 descarta mediciones con un desvío más lejos que eso de la predicción;
+        `curvature_decay_s` > 0 hace decaer la curvatura sin mediciones pasado
+        `curvature_hold_s`. En 0, apagados.
+        """
         if wheelbase_m < 0.0 or x_ref_m < 0.0:
             raise ValueError('kalman_wheelbase_m y la distancia a la fila de referencia no '
                              'pueden ser negativas')
+        if min(max_jump_m, curvature_hold_s, curvature_decay_s) < 0.0:
+            raise ValueError('kalman_max_jump_m, kalman_curvature_hold_s y '
+                             'kalman_curvature_decay_s no pueden ser negativos')
+        self._max_salto_m = max_jump_m
+        self._sostener_curvatura_s = curvature_hold_s
+        self._decaimiento_curvatura_s = curvature_decay_s
+        self._sin_medicion_s = 0.0
         self._wheelbase_m = wheelbase_m
         self._x_ref_m = x_ref_m
         self._q = _diagonal(q, 'kalman_q')
@@ -80,6 +106,7 @@ class LaneKalman:
         """Arranca de cero con la medición: el estado es ella y la incertidumbre, su R."""
         self._x = np.asarray(medicion, dtype=np.float64).copy()
         self._p = self._r[dos_lineas].copy()
+        self._sin_medicion_s = 0.0
 
     def olvidar(self) -> None:
         self._x = None
@@ -99,6 +126,17 @@ class LaneKalman:
             giro_auto = avance * math.tan(giro_rad) / self._wheelbase_m
             self._x = self._x - np.array([self._x_ref_m * giro_auto, giro_auto, 0.0])
         self._p = f @ self._p @ f.T + self._q * dt
+        self._atenuar_curvatura(dt)
+
+    def _atenuar_curvatura(self, dt: float) -> None:
+        """Sin mediciones, pasado curvature_hold_s la curvatura decae hacia 0."""
+        antes = self._sin_medicion_s
+        self._sin_medicion_s += dt
+        if self._decaimiento_curvatura_s <= 0.0:
+            return
+        excedido = self._sin_medicion_s - max(antes, self._sostener_curvatura_s)
+        if excedido > 0.0:
+            self._x[2] *= math.exp(-excedido / self._decaimiento_curvatura_s)
 
     def corregir(self, medicion: Sequence[float], dos_lineas: bool) -> bool:
         """Corrige con la medición. Devuelve False si se descartó por estar demasiado lejos.
@@ -107,6 +145,8 @@ class LaneKalman:
         """
         z = np.asarray(medicion, dtype=np.float64)
         innovacion = z - self._x
+        if self._max_salto_m > 0.0 and abs(innovacion[0]) > self._max_salto_m:
+            return False
         s = self._p + self._r[dos_lineas]
         if float(innovacion @ np.linalg.solve(s, innovacion)) > self._gate:
             return False
@@ -114,4 +154,5 @@ class LaneKalman:
         self._x = self._x + ganancia @ innovacion
         p = (np.eye(3) - ganancia) @ self._p
         self._p = 0.5 * (p + p.T)    # simétrica, contra el error de redondeo acumulado
+        self._sin_medicion_s = 0.0
         return True
