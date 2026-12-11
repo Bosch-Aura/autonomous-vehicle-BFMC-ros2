@@ -48,8 +48,10 @@ PARAMETROS_DECIMALES = (
     'debug_max_fps', 'max_residual_m', 'min_curve_radius_m', 'lane_width_tolerance_m',
     'lost_timeout_s', 'search_margin_m', 'kalman_max_std_m', 'kalman_gate_chi2',
     'side_memory_s', 'clahe_clip', 'kalman_wheelbase_m', 'kalman_camera_to_rear_axle_m',
-    'floor_max_line_m', 'crosswalk_margin_m',
+    'floor_max_line_m', 'crosswalk_margin_m', 'edge_bright_fraction', 'blob_max_width_m',
 )
+# Limpieza y búsqueda elegidas con herramientas/probar_imagen (A2-158).
+PARAMETROS_BOOLEANOS = ('anchor_mask', 'paired_start', 'parallel_fit', 'near_side_wins')
 PARAMETROS_ARREGLOS = ('white_hsv_min', 'white_hsv_max')
 # Ajustes del detector l_adaptativo (sección 1b del params.yaml).
 PARAMETROS_DEL_CANAL_L = ('l_block_size_px', 'l_offset', 'l_min', 'clahe_clip')
@@ -188,6 +190,8 @@ class LaneDetectionNode(Node):
             self.declare_parameter(nombre, Parameter.Type.INTEGER)
         for nombre in PARAMETROS_DECIMALES:
             self.declare_parameter(nombre, Parameter.Type.DOUBLE)
+        for nombre in PARAMETROS_BOOLEANOS:
+            self.declare_parameter(nombre, Parameter.Type.BOOL)
         self.declare_parameter('publish_debug', Parameter.Type.BOOL)
         # Cuál detector corre (ADR-0004). Se puede cambiar en vivo con el auto frenado.
         self.declare_parameter('detector', Parameter.Type.STRING)

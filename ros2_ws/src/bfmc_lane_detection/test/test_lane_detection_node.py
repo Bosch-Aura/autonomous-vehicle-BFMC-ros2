@@ -26,7 +26,7 @@ from std_srvs.srv import Trigger
 from synthetic_depth import (
     a_16uc1, ALTO, ANCHO, CX, CY, FX, FY, pared, profundidad_del_piso,
 )
-from synthetic_lanes import a_vista_de_camara, carril_cenital, lienzo
+from synthetic_lanes import a_vista_de_camara, carril_cenital, con_piso, lienzo
 import yaml
 
 PARAMS = Path(__file__).resolve().parents[1] / 'config' / 'params.yaml'
@@ -90,7 +90,8 @@ def carril_visto_por_la_camara(parametros, corrimiento_px):
     cenital = carril_cenital(
         ancho, alto, int(centro - carril / 2), int(centro + carril / 2), grosor=10)
     return a_vista_de_camara(
-        cenital, detector.warp_matrix(CAMARA_ANCHO, CAMARA_ALTO), CAMARA_ANCHO, CAMARA_ALTO)
+        con_piso(cenital), detector.warp_matrix(CAMARA_ANCHO, CAMARA_ALTO), CAMARA_ANCHO,
+        CAMARA_ALTO)
 
 
 def publicar_y_esperar(entorno, mensaje):

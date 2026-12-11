@@ -1,0 +1,64 @@
+# Geometría de "YFufC0GZ20Y_Line detection BFMC.mp4" (pista tipo BFMC sobre lona negra).
+# El video es una grabación de pantalla: la cámara está en el panel "Main Camera" (recorte).
+#   python probar_imagen.py "<video>" --params videos/YFufC0GZ20Y_line_detection_bfmc.yaml
+#
+# Resultado (exploratorio, sin calibración): 32 % dos líneas, 67 % una, 1 % predicho, 0 perdido.
+# Antes de --sin-bordes: 32 / 56 / 5 / 7. Sin --ancla (rama anterior): 31 / 57 / 12 / 1.
+# - --sin-bordes 0,25: el umbral adaptativo marcaba blanco el borde entre la franja oscura y la
+#   lona gris (1370-1600) y la mancha gris de 1652-1766. Mezclado con la línea, doblaba el
+#   ajuste al revés; solo, se tomaba por la línea.
+# - --velocidad 0: sin el giro del auto, el Kalman predice que avanza recto y en la curva
+#   cerrada (5-10 1/m) el rumbo previsto se dispara 3 rad/s y rechaza las mediciones. Con 0
+#   solo suaviza: rumbo filtrado a más de 0,3 rad del medido en 145 cuadros (antes 157-490).
+# - --ancla tapa de negro lo que está más allá de la línea más cercana al auto. Al quedar sola,
+#   la curva cerrada se ve completa y casi horizontal: hace falta min_curve_radius_m 0,15 y
+#   min_windows 2 para aceptarla (con 0,30 los perdidos subían a 31 %).
+# - roi_top_fraction 0,25: tapa de negro el piso claro de afuera de la lona, arriba del
+#   cuadro. Sus bordes salían blancos en la máscara y tiraban del ajuste: la curva salía
+#   invertida (cuadro 854). Más arriba (0,35-0,40) también se tapan líneas reales lejanas y
+#   los perdidos suben a 9-13 %.
+# - Trapecio desde 0,08 m (el borde de abajo queda por debajo de la imagen) hasta 1,0 m, con
+#   ±0,67 m: el borde de arriba ocupa todo el ancho. Antes (0,20-1,20 m, ±0,60 m) daba 15 %.
+#   Con la vista hasta 1,2 m la línea de las curvas cerradas queda más acostada y las
+#   ventanas la pierden ("pocas ventanas").
+# - En las rectas anda: las dos líneas bien puestas.
+# - En las curvas cerradas falla: la línea queda casi horizontal en la vista cenital y el
+#   modelo x = a y² + b y + c no la puede representar (sale una "C" o se descarta por residuo
+#   o ancho de carril). Además la cámara va baja y la geometría es adivinada.
+# - Pitch 28°, altura 0,16 m: grilla (pitch 16/22/28, altura 0,10/0,16/0,22). Las líneas son
+#   gruesas (~2,5 cm) y la pista muy curva: residuo 0,05 m y radio mínimo 0,30 m.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    morph_kernel_px: 1
+    camera_intrinsics: [213.0, 213.0, 149.0, 113.0, 298.0, 226.0]
+    calib_height_m: 0.16
+    calib_pitch_deg: 28.0
+    calib_roll_deg: 0.0
+    lane_width_m: 0.37
+    lane_width_tolerance_m: 0.09
+    max_residual_m: 0.05
+    # 0,07: sin los bordes de lona (--sin-bordes) la curva cerrada real (1409-1597, 1701-1820)
+    # mide radios de 0,1 m en esta geometría sin calibrar; con 0,15 se perdía entera.
+    min_curve_radius_m: 0.07
+    min_windows: 2
+    # Curvatura del Kalman: con 0,25 por segundo, después de la curva cerrada del cuadro 1370
+    # (5 1/m) el filtro rechazaba las mediciones de la recta siguiente (-0,1 1/m) y seguía
+    # prediciendo con la curva vieja hasta el reinicio: en el 1424 daba 4,64 1/m y 1,98 rad.
+    # Con 10 la curvatura se adapta: cuadros con |curvatura filtrada - medida| > 1: 283 -> 212.
+    # Desvío y rumbo 0,02 y 0,5 (en vez de 0,0004 y 0,01): con --velocidad 0 la incertidumbre
+    # crecía tan poco entre cuadros que el filtro rechazaba mediciones válidas y quedaba
+    # congelado ~1 s, a veces con el signo al revés (7 tramos: 370, 705, 836, 993, 1224, 1312,
+    # 1394). Con estos valores quedan 2 tramos cortos (817, 836) en saltos reales de la medición.
+    kalman_q: [0.02, 0.5, 10.0]
+    calib_forward_near_m: 0.08
+    calib_forward_far_m: 1.00
+    calib_half_width_m: 0.67
+    crosswalk_min_stripes: 7
+    roi_top_fraction: 0.25
+
+probar_imagen:
+  # Panel "Main Camera" de la grabación (x0, y0, x1, y1 en fracciones del cuadro de 848x480).
+  recorte: [0.2594, 0.025, 0.6108, 0.4958]
+  # Pieza roja y tabla del auto, abajo al centro.
+  capo: [[0.15, 1.0], [0.17, 0.90], [0.85, 0.90], [0.87, 1.0]]

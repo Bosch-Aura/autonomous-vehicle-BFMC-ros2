@@ -1,0 +1,39 @@
+# Geometría de "rAq8ZszLHjQ_BFMC 2026 Qualification Video - Team DaDas.mp4" (pista BFMC
+# interior, auto 1:10). Grabación de pantalla 1280x720: la cámara es el panel de arriba al
+# medio (327x249). El panel es estable de 4 s a 162 s; antes y después cambia la pantalla.
+#   python probar_imagen.py "<video>" --params videos/rAq8ZszLHjQ_dadas.yaml --desde 4 --hasta 162
+#
+# Geometría estimada (sin calibración) del cuadro recto de 4-5,5 s:
+# - Punto de fuga de las dos líneas en y = 62 px (x = 169, centro 163): las rectas salen
+#   rectas (residuo ~2 px), la lente casi no distorsiona.
+# - El ancho del carril crece 1,71 px por fila. Para el piso plano, ancho_px / (y - y_fuga) =
+#   W cos(pitch) / h: con W = 0,37 m, h ≈ 0,21 m (casi no depende del foco).
+# - Foco supuesto 260 px (cámara tipo Pi, ~65° de campo). Con él, pitch = atan(62,5 / 260)
+#   ≈ 13,5°.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    morph_kernel_px: 1
+    camera_intrinsics: [260.0, 260.0, 163.5, 124.5, 327.0, 249.0]
+    calib_height_m: 0.21
+    calib_pitch_deg: 13.5
+    calib_roll_deg: 0.0
+    lane_width_m: 0.37
+    lane_width_tolerance_m: 0.09
+    max_residual_m: 0.05
+    min_curve_radius_m: 0.07
+    min_windows: 2
+    kalman_q: [0.02, 0.5, 10.0]
+    # El piso más cercano que se ve (abajo de la imagen) está a ~0,26 m.
+    calib_forward_near_m: 0.20
+    calib_forward_far_m: 1.00
+    calib_half_width_m: 0.60
+    crosswalk_min_stripes: 7
+    # Horizonte en 0,25 del alto; arriba hay sillas blancas y la pared.
+    roi_top_fraction: 0.30
+
+probar_imagen:
+  # Panel de la cámara (x 421-748, y 22-271 de 1280x720).
+  recorte: [0.3289, 0.0306, 0.5844, 0.3764]
+  # El trapecio y el texto rojos del detector del equipo, y sus cajas de colores.
+  quitar_dibujos: true
