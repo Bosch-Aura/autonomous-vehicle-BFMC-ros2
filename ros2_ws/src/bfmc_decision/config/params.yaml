@@ -38,3 +38,16 @@ decision:
     # Intersección.
     intersection_direction: straight   # left, right o straight. Hasta que haya un planificador de ruta [asumido]
     intersection_min_frames: 3         # cuadros seguidos con intersección en el carril para activarla [asumido]
+
+    # Paso de cebra (crosswalk): al ver la señal baja la velocidad un rato y vuelve a la normal.
+    # No es una maniobra: la emergencia y las maniobras (stop, intersección) tienen prioridad.
+    crosswalk_labels: [crosswalk]      # etiquetas de señal que piden bajar la velocidad
+    crosswalk_distance_m: 1.0          # [m] se activa a esta distancia o menos [asumido]
+    crosswalk_speed_factor: 0.5        # (0, 1] fracción de la velocidad del carril: 0,3 -> 0,15 m/s [asumido]
+    crosswalk_slowdown_s: 2.0          # [s] cuánto dura la reducción
+    # La señal se sigue viendo al acercarse: una nueva detección cuenta recién pasado este
+    # tiempo desde la anterior. Tiene que ser >= crosswalk_slowdown_s.
+    crosswalk_cooldown_s: 5.0          # [s] [asumido]
+    # Con |giro| >= esto no se reduce: bfmc_control ahí sube la velocidad al piso que mueve el auto
+    # con las ruedas giradas (turn_min_speed_steer_rad, 0,17). 0 = reducir siempre.
+    crosswalk_max_steer_rad: 0.17      # [rad] ~10°

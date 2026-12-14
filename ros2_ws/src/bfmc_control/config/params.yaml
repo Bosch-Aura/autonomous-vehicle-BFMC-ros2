@@ -40,8 +40,9 @@ control:
     #   lado + (servo 160): avanza con duty 240 y 255; con 232 no; con 225 se traba.
     #   lado - (servo 50): avanza con duty 232, 240 y 255; con 225 se traba.
     # Valores de Carla. mm/s con la escala sin calibrar del puente: (duty - 140) / 115 * 500.
-    turn_min_speed_left_mps: 0.435     # [m/s] duty 240, lado + (el más duro)
-    turn_min_speed_right_mps: 0.40     # [m/s] duty 232, lado -
+    # 2026-12-14: subidos ~0,03 m/s sobre lo medido para tener margen (antes 0,435 y 0,40).
+    turn_min_speed_left_mps: 0.465     # [m/s] duty ~247, lado + (el más duro)
+    turn_min_speed_right_mps: 0.43     # [m/s] duty ~239, lado -
     # Desde 10°: con duty 232 el auto ya se trababa a +18° y a -20°, así que el mínimo tiene que
     # estar puesto bastante antes del tope.
     turn_min_speed_steer_rad: 0.17     # [rad] ~10°

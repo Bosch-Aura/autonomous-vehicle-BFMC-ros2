@@ -10,7 +10,8 @@ prioridad:
    vencidas. Se detiene.
 2. Maniobra activa: se usa el comando de la maniobra y se ignora el carril.
 3. Evento de señal o intersección: se pide una maniobra.
-4. Seguir carril: se reenvía el comando del control. Es lo normal.
+4. Seguir carril: se reenvía el comando del control. Es lo normal. Si hace poco se vio
+   un paso de cebra (crosswalk), la velocidad baja durante crosswalk_slowdown_s.
 
 Convenciones: unidades SI, y un ángulo positivo es hacia la izquierda.
 """
@@ -114,6 +115,15 @@ class DecisionConfig:
     intersection_labels: Sequence[str]
     intersection_direction: str
     intersection_min_frames: int
+    # Paso de cebra: al ver la señal se baja la velocidad un rato y después se vuelve a la
+    # normal. No es una maniobra: el carril sigue mandando el giro. Tienen valor por defecto
+    # para no tocar a quien arma la configuración sin estos campos; el nodo los lee del yaml.
+    crosswalk_labels: Sequence[str] = ('crosswalk',)
+    crosswalk_distance_m: float = 1.0
+    crosswalk_speed_factor: float = 0.5
+    crosswalk_slowdown_s: float = 2.0
+    crosswalk_cooldown_s: float = 5.0
+    crosswalk_max_steer_rad: float = 0.17
 
     def __post_init__(self):
         tiempos = (
@@ -131,6 +141,16 @@ class DecisionConfig:
             raise ValueError('intersection_direction debe ser left, right o straight')
         if self.intersection_min_frames < 1:
             raise ValueError('intersection_min_frames debe ser al menos 1')
+        if self.crosswalk_distance_m <= 0.0:
+            raise ValueError('crosswalk_distance_m debe ser positiva')
+        if not 0.0 < self.crosswalk_speed_factor <= 1.0:
+            raise ValueError('crosswalk_speed_factor debe estar en (0, 1]')
+        if self.crosswalk_slowdown_s < 0.0 or self.crosswalk_cooldown_s < 0.0:
+            raise ValueError('los tiempos del paso de cebra no pueden ser negativos')
+        if self.crosswalk_cooldown_s < self.crosswalk_slowdown_s:
+            raise ValueError('crosswalk_cooldown_s no puede ser menor que crosswalk_slowdown_s')
+        if self.crosswalk_max_steer_rad < 0.0:
+            raise ValueError('crosswalk_max_steer_rad no puede ser negativo')
 
 
 class _Maneuver(enum.Enum):
@@ -161,6 +181,9 @@ class DecisionLogic:
         self._maneuver_name = ''
         self._maneuver_since = None
         self._cooldown_until = None
+
+        # Paso de cebra: desde cuándo y hasta cuándo se baja la velocidad.
+        self._crosswalk_since = None
 
     # --- entradas -----------------------------------------------------------------
     def on_lane(self, lane: LaneObservation, now: float) -> None:
@@ -222,6 +245,9 @@ class DecisionLogic:
                                   'maniobra pedida: %s' % pedido.name,
                                   maneuver=pedido.name, request=pedido)
 
+        if self._frenar_por_cebra(now):
+            return self._decision(self._lane_cmd_reducido(), Source.LANE, State.LANE_FOLLOW,
+                                  'siguiendo el carril: paso de cebra, velocidad reducida')
         return self._decision(self._lane_cmd, Source.LANE, State.LANE_FOLLOW,
                               'siguiendo el carril')
 
@@ -316,6 +342,34 @@ class DecisionLogic:
                 or self._intersection_streak >= cfg.intersection_min_frames):
             return ManeuverRequest('intersection', cfg.intersection_direction)
         return None
+
+    def _frenar_por_cebra(self, now):
+        """True mientras dura la reducción de velocidad por un paso de cebra.
+
+        La señal se sigue viendo mientras el auto se acerca: para no reiniciar la
+        reducción en cada cuadro, una nueva detección cuenta recién cuando pasó
+        crosswalk_cooldown_s desde la anterior (rearme por tiempo).
+        """
+        cfg = self._config
+        rearmado = (self._crosswalk_since is None
+                    or now - self._crosswalk_since >= cfg.crosswalk_cooldown_s)
+        if rearmado and self._hay_senal(cfg.crosswalk_labels, cfg.crosswalk_distance_m, now):
+            self._crosswalk_since = now
+        return (self._crosswalk_since is not None
+                and now - self._crosswalk_since < cfg.crosswalk_slowdown_s)
+
+    def _lane_cmd_reducido(self):
+        """El comando del carril con la velocidad multiplicada por crosswalk_speed_factor.
+
+        Con giro grande no se reduce: ahí bfmc_control sube la velocidad al piso que mueve
+        el auto con las ruedas giradas (turn_min_speed_*) y bajarla lo dejaría clavado.
+        """
+        cfg = self._config
+        comando = self._lane_cmd
+        giro_grande = abs(comando.steering_rad) >= cfg.crosswalk_max_steer_rad
+        if cfg.crosswalk_max_steer_rad > 0.0 and giro_grande:
+            return comando
+        return Drive(comando.speed_mps * cfg.crosswalk_speed_factor, comando.steering_rad)
 
     def _hay_senal(self, etiquetas, distancia_maxima, now):
         # Si el detector dejó de publicar, sus últimas detecciones ya no valen.

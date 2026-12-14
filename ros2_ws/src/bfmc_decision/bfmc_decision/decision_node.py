@@ -22,8 +22,10 @@ PARAMETROS_DECIMALES = (
     'maneuver_cmd_timeout_s', 'signs_timeout_s',
     'maneuver_request_timeout_s', 'maneuver_timeout_s', 'maneuver_cooldown_s',
     'min_sign_confidence', 'stop_distance_m', 'intersection_distance_m',
+    'crosswalk_distance_m', 'crosswalk_speed_factor', 'crosswalk_slowdown_s',
+    'crosswalk_cooldown_s', 'crosswalk_max_steer_rad',
 )
-PARAMETROS_LISTA = ('stop_labels', 'intersection_labels')
+PARAMETROS_LISTA = ('stop_labels', 'intersection_labels', 'crosswalk_labels')
 
 
 class DecisionNode(Node):
@@ -65,6 +67,12 @@ class DecisionNode(Node):
             intersection_labels=tuple(self._valor('intersection_labels')),
             intersection_direction=self._valor('intersection_direction'),
             intersection_min_frames=int(self._valor('intersection_min_frames')),
+            crosswalk_labels=tuple(self._valor('crosswalk_labels')),
+            crosswalk_distance_m=self._valor('crosswalk_distance_m'),
+            crosswalk_speed_factor=self._valor('crosswalk_speed_factor'),
+            crosswalk_slowdown_s=self._valor('crosswalk_slowdown_s'),
+            crosswalk_cooldown_s=self._valor('crosswalk_cooldown_s'),
+            crosswalk_max_steer_rad=self._valor('crosswalk_max_steer_rad'),
         ))
 
         # Cada pedido de maniobra tiene un número de generación. Si se cancela

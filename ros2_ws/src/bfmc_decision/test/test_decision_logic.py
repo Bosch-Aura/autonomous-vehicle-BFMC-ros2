@@ -437,3 +437,81 @@ def test_el_comando_siempre_sale_de_una_sola_fuente_coherente_con_el_estado():
 def test_una_configuracion_invalida_se_rechaza(cambio):
     with pytest.raises(ValueError):
         logica(**cambio)
+
+
+# --- paso de cebra (crosswalk) ------------------------------------------------------------
+CEBRA = {'crosswalk_labels': ('crosswalk',), 'crosswalk_distance_m': 1.0,
+         'crosswalk_speed_factor': 0.5, 'crosswalk_slowdown_s': 2.0,
+         'crosswalk_cooldown_s': 5.0, 'crosswalk_max_steer_rad': 0.25}
+
+
+def test_cebra_baja_la_velocidad_dos_segundos_y_vuelve():
+    logic = logica(**CEBRA)
+    entradas(logic, 10.0)
+    senal(logic, 10.0, 'crosswalk')
+    d = logic.step(10.0)
+    assert d.state is State.LANE_FOLLOW and d.source is Source.LANE
+    assert d.command == Drive(CARRIL.speed_mps * 0.5, CARRIL.steering_rad)
+    entradas(logic, 11.75)
+    assert logic.step(11.75).command.speed_mps == CARRIL.speed_mps * 0.5
+    entradas(logic, 12.0)
+    assert logic.step(12.0).command == CARRIL
+
+
+def test_cebra_no_se_reinicia_mientras_se_sigue_viendo():
+    logic = logica(**CEBRA)
+    for t in (10.0, 10.5, 11.0, 11.5, 12.0, 12.5):
+        entradas(logic, t)
+        senal(logic, t, 'crosswalk')
+        d = logic.step(t)
+    # A los 2 s volvió a la normal aunque la señal siga a la vista.
+    assert d.command == CARRIL
+    # Pasado el rearme, una nueva detección vuelve a bajar la velocidad.
+    entradas(logic, 15.0)
+    senal(logic, 15.0, 'crosswalk')
+    assert logic.step(15.0).command.speed_mps == CARRIL.speed_mps * 0.5
+
+
+def test_cebra_lejana_o_poco_confiable_no_cuenta():
+    logic = logica(**CEBRA)
+    entradas(logic, 10.0)
+    senal(logic, 10.0, 'crosswalk', distancia=1.5)
+    assert logic.step(10.0).command == CARRIL
+    senal(logic, 10.0, 'crosswalk', confianza=0.3)
+    assert logic.step(10.0).command == CARRIL
+
+
+def test_cebra_no_reduce_con_giro_grande():
+    logic = logica(**CEBRA)
+    curva = Drive(0.4375, 0.375)
+    entradas(logic, 10.0, comando=curva)
+    senal(logic, 10.0, 'crosswalk')
+    assert logic.step(10.0).command == curva
+
+
+def test_cebra_respeta_la_emergencia():
+    logic = logica(**CEBRA)
+    entradas(logic, 10.0, obstaculo=True)
+    senal(logic, 10.0, 'crosswalk')
+    d = logic.step(10.0)
+    assert d.state is State.EMERGENCY and d.command == STOPPED
+
+
+def test_cebra_no_tapa_al_stop():
+    logic = logica(**CEBRA)
+    entradas(logic, 10.0)
+    logic.on_signs([SignObservation('crosswalk', 0.9, 0.5),
+                    SignObservation('stop', 0.9, 0.5)], 10.0)
+    d = logic.step(10.0)
+    assert d.maneuver_request is not None and d.maneuver_request.name == 'stop'
+    assert d.command == STOPPED
+
+
+@pytest.mark.parametrize('cambio', [
+    {'crosswalk_speed_factor': 0.0}, {'crosswalk_speed_factor': 1.5},
+    {'crosswalk_slowdown_s': -1.0}, {'crosswalk_cooldown_s': 1.0},
+    {'crosswalk_distance_m': 0.0}, {'crosswalk_max_steer_rad': -0.1},
+])
+def test_cebra_config_invalida(cambio):
+    with pytest.raises(ValueError):
+        logica(**{**CEBRA, **cambio})

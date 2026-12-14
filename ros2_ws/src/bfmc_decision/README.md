@@ -64,6 +64,14 @@ Una emergencia durante una maniobra la **cancela**. Cuando las condiciones se no
 - Después de cada maniobra (terminada, rechazada o cancelada) hay una espera de `maneuver_cooldown_s`, para no repetir la misma señal.
 - Si el servidor de maniobras no responde en `maneuver_request_timeout_s`, o la maniobra supera `maneuver_timeout_s`, se cancela y se informa.
 
+## Paso de cebra (crosswalk)
+
+No es una maniobra: el carril sigue mandando el giro. Al ver una señal de `crosswalk_labels` con confianza mínima y a `crosswalk_distance_m` o menos, la velocidad del carril se multiplica por `crosswalk_speed_factor` durante `crosswalk_slowdown_s` (por defecto 0,5 durante 2 s: 0,3 -> 0,15 m/s) y después vuelve a la normal.
+
+- La emergencia y las maniobras (stop, intersección) tienen prioridad: la reducción solo se aplica al seguir el carril.
+- La señal se sigue viendo al acercarse: una nueva detección cuenta recién pasado `crosswalk_cooldown_s` desde la anterior.
+- Con `|giro| >= crosswalk_max_steer_rad` no se reduce: ahí `bfmc_control` sube la velocidad al piso que mueve el auto con las ruedas giradas (`turn_min_speed_*`).
+
 ## Parámetros
 
 Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores por defecto en el código: si falta uno, falla al arrancar. **Todos los tiempos y umbrales son una primera propuesta, sin calibrar** (marcados `[asumido]`).
@@ -74,6 +82,7 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 | Entradas vencidas | `hardware_timeout_s`, `lane_cmd_timeout_s`, `maneuver_cmd_timeout_s`, `signs_timeout_s` |
 | Maniobras | `maneuver_request_timeout_s`, `maneuver_timeout_s`, `maneuver_cooldown_s` |
 | Señales | `min_sign_confidence`, `stop_distance_m`, `intersection_distance_m`, `stop_labels`, `intersection_labels` |
+| Paso de cebra | `crosswalk_labels`, `crosswalk_distance_m`, `crosswalk_speed_factor`, `crosswalk_slowdown_s`, `crosswalk_cooldown_s`, `crosswalk_max_steer_rad` |
 | Intersección | `intersection_direction` (`left`, `right` o `straight`), `intersection_min_frames` |
 
 `intersection_direction` es fija mientras no exista un planificador de ruta que diga hacia dónde ir.
