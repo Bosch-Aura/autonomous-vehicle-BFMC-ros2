@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onboarding AURA</title>
+  <meta name="description" content="Recorrido guiado para aprender cómo funciona un vehículo autónomo a escala 1:10 y conocer el proyecto AURA (Universidad Austral, Bosch Future Mobility Challenge).">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f2328'/%3E%3Crect x='7' y='11' width='18' height='11' rx='3' fill='%23c24e24'/%3E%3Crect x='10' y='13' width='7' height='7' rx='1.5' fill='%23faece7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/inicio" aria-label="Onboarding AURA, inicio">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AURA <small>· onboarding</small></span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#/inicio" data-nav="inicio">Inicio</a>
+      <a href="#/aprender/1" data-nav="aprender">Aprender</a>
+      <a href="#/aura" data-nav="aura">Conocer AURA</a>
+      <a href="#/glosario" data-nav="glosario">Glosario</a>
+      <a href="#/referencias" data-nav="referencias">Referencias</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+
+<!-- ================= BIENVENIDA ================= -->
+<section class="view" data-view="inicio" aria-labelledby="t-inicio">
+  <div class="wrap">
+    <div class="hero">
+      <span class="eyebrow">Equipo AURA · Universidad Austral · Bosch Future Mobility Challenge</span>
+      <h1 id="t-inicio">Aprendé cómo piensa un auto que se maneja solo</h1>
+      <p class="lead">Sin conocimientos previos. Un recorrido corto, visual y en orden, desde qué es un vehículo autónomo hasta cómo está armado el nuestro.</p>
+      <div class="hero-road" aria-hidden="true">
+        <div class="asphalt"></div>
+        <div class="dash"></div>
+        <span class="dot" style="left:18%;background:var(--perc)"></span>
+        <span class="dot" style="left:48%;background:var(--dec)"></span>
+        <span class="dot" style="left:78%;background:var(--act)"></span>
+        <svg class="mini-car" viewBox="0 0 40 22"><rect x="1" y="1" width="38" height="20" rx="6" fill="var(--act)"/><rect x="24" y="5" width="10" height="12" rx="2.5" fill="var(--act-bg)"/></svg>
+      </div>
+    </div>
+
+    <div class="choices">
+      <a class="choice" href="#/aprender/1">
+        <div class="icon" style="background:var(--perc-bg);color:var(--perc-ink)">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12"/></svg>
+        </div>
+        <h2>Aprender vehículos autónomos</h2>
+        <p>Un recorrido guiado de 6 paradas: qué es un vehículo autónomo, su hardware, cómo ve, cómo decide, cómo se mueve y cómo se comunican sus partes.</p>
+        <div class="meta"><span class="pill sys">Desde cero</span><span class="pill sys">6 paradas</span></div>
+        <span class="go">Empezar el recorrido <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <a class="choice" href="#/aura">
+        <div class="icon" style="background:var(--dec-bg);color:var(--dec-ink)">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </div>
+        <h2>Conocer el proyecto AURA</h2>
+        <p>Cómo está organizado nuestro repositorio: carpetas, paquetes de ROS2, cómo se conectan y por dónde empezar a trabajar.</p>
+        <div class="meta"><span class="pill sys">Para el equipo</span><span class="pill sys">Repo y nodos</span></div>
+        <span class="go">Ver el proyecto <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+    </div>
+
+    <div class="how">
+      <div><strong>Un color, un significado</strong>Verde es percibir, violeta es decidir y coral es actuar. Se repiten en todo el recorrido.</div>
+      <div><strong>Tu progreso queda guardado</strong>En este navegador. Podés volver cuando quieras y seguir donde quedaste.</div>
+      <div><strong>Cada dato tiene su fuente</strong>Los números entre corchetes llevan a la referencia, para profundizar.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APRENDER ================= -->
+<section class="view" data-view="aprender" aria-label="Recorrido de aprendizaje">
+  <div class="route">
+    <div class="route-inner">
+      <div class="route-track" id="route-track">
+        <div class="asphalt"></div>
+        <div class="done-bar" id="done-bar"></div>
+        <svg class="route-car" id="route-car" viewBox="0 0 34 20" aria-hidden="true"><rect x="1" y="1" width="32" height="18" rx="5" fill="var(--act)"/><rect x="20" y="4" width="9" height="12" rx="2" fill="var(--act-bg)"/></svg>
+      </div>
+      <div class="route-label"><span id="route-name"><strong>Parada 1</strong></span><span id="route-progress">0 de 6 completas</span></div>
+    </div>
+  </div>
+
+  <div class="reading">
+
+  <!-- ---------- PARADA 1 ---------- -->
+  <article class="stop" data-stop="1" data-title="Qué es un vehículo autónomo" data-color="sys" aria-labelledby="s1">
+    <header class="stop-head">
+      <div class="kicker">Parada 1 de 6 <span class="pill sys">La idea general</span></div>
+      <h2 id="s1">Qué es un vehículo autónomo</h2>
+      <p class="goal">Al terminar vas a poder explicar qué hace un vehículo autónomo, en tres verbos.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Tres verbos que se repiten sin parar</h3>
+      <p>Un vehículo autónomo es un vehículo que maneja sin que una persona mueva el volante ni los pedales. Para lograrlo repite un ciclo muchas veces por segundo:</p>
+      <div class="cycle" id="cycle" aria-label="Ciclo percibir, decidir, actuar">
+        <div class="step perc"><strong>Percibir</strong><span>mirar qué hay alrededor</span></div>
+        <div class="step dec"><strong>Decidir</strong><span>elegir qué hacer</span></div>
+        <div class="step act"><strong>Actuar</strong><span>mover volante y motor</span></div>
+      </div>
+      <div class="callout analogy"><span class="label">Analogía</span>Es lo mismo que hacés vos al manejar. Los <strong>ojos</strong> miran la calle, el <strong>cerebro</strong> decide doblar y las <strong>manos</strong> giran el volante. Después volvés a mirar, y así todo el tiempo.</div>
+      <p>Cada vuelta del ciclo corrige la anterior. Si el auto dobló de más, en la vuelta siguiente lo ve y corrige. Por eso el ciclo tiene que ser rápido: cuanto más rápido, más chicos son los errores entre una corrección y la siguiente.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> No todos los "autos autónomos" son igual de autónomos</h3>
+      <p>La norma SAE J3016 define seis niveles de automatización de la conducción, del 0 al 5<a class="cite" href="#ref-1">[1]</a>. La diferencia entre niveles es <strong>quién es responsable de manejar</strong> en cada momento<a class="cite" href="#ref-2">[2]</a>.</p>
+      <div class="lab">
+        <div class="lab-title">Probalo: tocá cada nivel</div>
+        <div class="sae" id="sae" role="group" aria-label="Niveles SAE">
+          <button type="button" data-l="0" style="height:44px">0</button>
+          <button type="button" data-l="1" style="height:56px">1</button>
+          <button type="button" data-l="2" style="height:68px">2</button>
+          <button type="button" data-l="3" style="height:80px">3</button>
+          <button type="button" data-l="4" style="height:92px">4</button>
+          <button type="button" data-l="5" style="height:104px">5</button>
+        </div>
+        <div class="panel" id="sae-panel" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> Por qué un auto a escala 1:10</h3>
+      <p>Un auto a escala 1:10 mide una décima parte de un auto real. Tiene los mismos problemas para resolver (ver el carril, frenar ante una señal, no chocar), pero es barato y si falla no lastima a nadie. Por eso muchas universidades enseñan conducción autónoma con autos de este tamaño<a class="cite" href="#ref-4">[4]</a>.</p>
+      <p>La <strong>Bosch Future Mobility Challenge (BFMC)</strong> es una competencia internacional de estudiantes, organizada por Bosch Engineering Center Cluj junto con IEEE-ITSS. Los equipos desarrollan y prueban algoritmos de conducción autónoma sobre un vehículo a escala 1/10, en una pista con carriles, señales e intersecciones<a class="cite" href="#ref-5">[5]</a>.</p>
+      <div class="callout aura"><span class="label">En AURA</span>Nuestro auto usa una computadora Jetson Orin Nano para percibir, decidir y controlar, y un ESP32 para mover los motores<a class="cite" href="#ref-28">[28]</a>. Los vas a conocer en la próxima parada.</div>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q1t">
+      <h3 id="q1t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="b" data-ok="Exacto. El auto repite percibir, decidir y actuar muchas veces por segundo, y cada vuelta corrige la anterior." data-bad="Pensalo así: ¿qué hacés vos al manejar, una sola vez o todo el tiempo?">
+        <legend>¿Qué describe mejor a un vehículo autónomo?</legend>
+        <label class="opt"><input type="radio" name="q1a" value="a"> Un auto con una cámara que graba la ruta.</label>
+        <label class="opt"><input type="radio" name="q1a" value="b"> Un auto que repite percibir, decidir y actuar sin que una persona maneje.</label>
+        <label class="opt"><input type="radio" name="q1a" value="c"> Un auto que sigue un recorrido grabado de antemano, sin mirar.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="c" data-ok="Bien. En el nivel 2 el sistema ayuda con volante y velocidad, pero la persona sigue siendo responsable y tiene que supervisar siempre." data-bad="Mirá de nuevo la escalera: en los niveles 0, 1 y 2, ¿quién supervisa?">
+        <legend>En el nivel SAE 2, ¿quién es responsable de vigilar la ruta?</legend>
+        <label class="opt"><input type="radio" name="q1b" value="a"> El sistema, siempre.</label>
+        <label class="opt"><input type="radio" name="q1b" value="b"> Nadie, porque el auto es autónomo.</label>
+        <label class="opt"><input type="radio" name="q1b" value="c"> La persona, todo el tiempo.</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li>Curso introductorio de autos autónomos de la Universidad de Toronto<a class="cite" href="#ref-3">[3]</a>.</li>
+        <li>Guía comentada de los niveles SAE, de Philip Koopman (CMU)<a class="cite" href="#ref-2">[2]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- ---------- PARADA 2 ---------- -->
+  <article class="stop" data-stop="2" data-title="Hardware: el cuerpo del auto" data-color="sys" aria-labelledby="s2">
+    <header class="stop-head">
+      <div class="kicker">Parada 2 de 6 <span class="pill perc">Percibir</span><span class="pill dec">Decidir</span><span class="pill act">Actuar</span></div>
+      <h2 id="s2">Hardware: el cuerpo del auto</h2>
+      <p class="goal">Al terminar vas a saber qué pieza cumple cada verbo del ciclo, y por qué el auto tiene dos computadoras.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Cada pieza, un verbo</h3>
+      <p>El hardware son las partes físicas. Cada una está pintada con el color del verbo que cumple.</p>
+      <div class="lab">
+        <div class="lab-title">Probalo: tocá cada parte del auto</div>
+        <div class="lab-grid">
+          <svg viewBox="0 0 300 230" id="car-svg" role="group" aria-label="Auto visto desde arriba">
+            <rect x="70" y="20" width="160" height="190" rx="30" fill="none" stroke="var(--line-strong)" stroke-width="2"/>
+            <rect x="50" y="42" width="20" height="40" rx="5" fill="var(--line-strong)"/>
+            <rect x="230" y="42" width="20" height="40" rx="5" fill="var(--line-strong)"/>
+            <rect x="50" y="150" width="20" height="40" rx="5" fill="var(--line-strong)"/>
+            <rect x="230" y="150" width="20" height="40" rx="5" fill="var(--line-strong)"/>
+            <g class="part" data-k="cam" tabindex="0" role="button" aria-label="Cámara"><rect x="118" y="26" width="64" height="26" rx="6" fill="var(--perc-bg)" stroke="var(--perc)" stroke-width="2"/><text x="150" y="44" text-anchor="middle" font-size="13" font-weight="600" fill="var(--perc-ink)">Cámara</text></g>
+            <g class="part" data-k="jet" tabindex="0" role="button" aria-label="Jetson"><rect x="100" y="68" width="100" height="40" rx="6" fill="var(--dec-bg)" stroke="var(--dec)" stroke-width="2"/><text x="150" y="93" text-anchor="middle" font-size="13" font-weight="600" fill="var(--dec-ink)">Jetson</text></g>
+            <g class="part" data-k="esp" tabindex="0" role="button" aria-label="ESP32"><rect x="112" y="122" width="76" height="28" rx="6" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="150" y="141" text-anchor="middle" font-size="13" font-weight="600" fill="var(--act-ink)">ESP32</text></g>
+            <g class="part" data-k="servo" tabindex="0" role="button" aria-label="Servo"><rect x="76" y="54" width="20" height="44" rx="5" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="86" y="112" text-anchor="middle" font-size="11" font-weight="600" fill="var(--act-ink)">Servo</text></g>
+            <g class="part" data-k="mot" tabindex="0" role="button" aria-label="Motor"><rect x="122" y="164" width="56" height="26" rx="6" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="150" y="182" text-anchor="middle" font-size="13" font-weight="600" fill="var(--act-ink)">Motor</text></g>
+            <g class="part" data-k="us" tabindex="0" role="button" aria-label="Ultrasónico"><rect x="200" y="22" width="26" height="18" rx="4" fill="var(--perc-bg)" stroke="var(--perc)" stroke-width="2"/><text x="213" y="56" text-anchor="middle" font-size="10" font-weight="600" fill="var(--perc-ink)">Ultras.</text></g>
+          </svg>
+          <div class="panel" id="part-panel" aria-live="polite"><p>Tocá una parte del auto (o usá Tab y Enter) para ver qué hace.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> Por qué dos computadoras</h3>
+      <p>La <strong>Jetson Orin Nano</strong> es una computadora chica de NVIDIA pensada para correr inteligencia artificial en robots<a class="cite" href="#ref-7">[7]</a>. Es buena para tareas pesadas, como mirar imágenes.</p>
+      <p>El <strong>ESP32</strong> es un <span class="term" tabindex="0" data-g="microcontrolador">microcontrolador</span> de Espressif<a class="cite" href="#ref-8">[8]</a>: mucho más simple, pero reacciona rápido y siempre en el mismo tiempo. Es bueno para mandar señales a los motores.</p>
+      <p>Repartir el trabajo tiene una ventaja de seguridad. Si el programa de la Jetson se cuelga, el ESP32 sigue vivo: si pasan 300 ms sin recibir órdenes, frena y centra la dirección por su cuenta<a class="cite" href="#ref-28">[28]</a>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Cuando el médico te golpea la rodilla, la pierna se mueve sola: la médula reacciona sin esperar al cerebro. En nuestro auto, el ESP32 frena solo si el sensor <span class="term" tabindex="0" data-g="ultrasonico">ultrasónico</span> detecta algo a menos de 30 cm, sin preguntarle a la Jetson<a class="cite" href="#ref-28">[28]</a>.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> Cómo se le "habla" a un motor: PWM</h3>
+      <p>Un microcontrolador no manda "girá 10 grados" en palabras. Manda pulsos eléctricos. La técnica se llama <span class="term" tabindex="0" data-g="pwm">PWM</span>: prender y apagar una señal muy rápido, y lo que importa es cuánto tiempo queda prendida<a class="cite" href="#ref-9">[9]</a>.</p>
+      <div class="callout formula"><span class="label">Fórmula</span><span class="eq">ciclo de trabajo = tiempo encendido ÷ período</span>Si la señal está prendida 1 ms de cada 20 ms, el ciclo de trabajo es 1 ÷ 20 = 5 %.</div>
+      <p>Un servo de hobby recibe un pulso cada 20 ms. El ancho de ese pulso, entre 1 y 2 ms aproximadamente, le indica a qué posición ir<a class="cite" href="#ref-10">[10]</a>.</p>
+      <div class="lab">
+        <div class="lab-title">Probalo: cambiá el ancho del pulso</div>
+        <div class="lab-grid">
+          <svg viewBox="0 0 300 120" id="pwm-svg" aria-label="Señal PWM y servo">
+            <polyline id="pwm-wave" fill="none" stroke="var(--act)" stroke-width="2.5" points=""/>
+            <line x1="10" y1="100" x2="290" y2="100" stroke="var(--line-strong)"/>
+            <text x="10" y="116" font-size="10" fill="var(--muted)">0 ms</text>
+            <text x="270" y="116" font-size="10" fill="var(--muted)">40 ms</text>
+          </svg>
+          <svg viewBox="0 0 160 120" aria-label="Ruedas delanteras">
+            <rect x="20" y="52" width="120" height="16" rx="4" fill="var(--line-strong)"/>
+            <g id="wheel-l" style="transform-origin:30px 60px;transition:transform .3s"><rect x="22" y="38" width="16" height="44" rx="5" fill="var(--act)"/></g>
+            <g id="wheel-r" style="transform-origin:130px 60px;transition:transform .3s"><rect x="122" y="38" width="16" height="44" rx="5" fill="var(--act)"/></g>
+            <text x="80" y="108" text-anchor="middle" font-size="11" fill="var(--muted)" id="wheel-txt">centro</text>
+          </svg>
+        </div>
+        <div class="controls">
+          <div class="control"><label for="pwm">Ancho del pulso</label><input type="range" id="pwm" min="1" max="2" step="0.05" value="1.5"><output for="pwm" id="pwm-out">1,50 ms</output></div>
+        </div>
+        <p class="hint">Es una ilustración: cada servo tiene su propio rango, y en el auto la conversión la hace el puente de hardware.</p>
+      </div>
+      <p>Para el motor que empuja el auto se usa un <span class="term" tabindex="0" data-g="puente-h">puente H</span>: un circuito que deja pasar la corriente en un sentido o en el otro, para ir hacia adelante o hacia atrás<a class="cite" href="#ref-28">[28]</a>.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">4</span> Una cámara que mide distancias</h3>
+      <p>Las cámaras RealSense de la serie D400 dan dos cosas: la imagen en color y la <strong>profundidad</strong>, es decir, a qué distancia está cada punto<a class="cite" href="#ref-6">[6]</a>. Para medirla comparan dos imágenes tomadas desde lugares un poco distintos, igual que hacen tus dos ojos.</p>
+      <div class="callout example"><span class="label">Probá esto</span>Tapate un ojo y tratá de tocar la punta de un lápiz con otro lápiz. Cuesta más: con un solo ojo perdés parte de la sensación de distancia.</div>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q2t">
+      <h3 id="q2t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="a" data-ok="Correcto. El ESP32 es simple pero confiable: si la Jetson deja de mandar órdenes, frena solo." data-bad="Pensá en la analogía del reflejo de la rodilla: ¿quién reacciona sin esperar al cerebro?">
+        <legend>Si el programa de la Jetson se cuelga con el auto andando, ¿qué pasa?</legend>
+        <label class="opt"><input type="radio" name="q2a" value="a"> El ESP32 deja de recibir órdenes y frena solo.</label>
+        <label class="opt"><input type="radio" name="q2a" value="b"> El auto sigue con la última orden hasta chocar.</label>
+        <label class="opt"><input type="radio" name="q2a" value="c"> La cámara frena el auto.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="b" data-ok="Bien: 2 ÷ 20 = 0,10, o sea 10 %." data-bad="Usá la fórmula: tiempo encendido ÷ período.">
+        <legend>Un pulso de 2 ms cada 20 ms, ¿qué ciclo de trabajo tiene?</legend>
+        <label class="opt"><input type="radio" name="q2b" value="a"> 2 %</label>
+        <label class="opt"><input type="radio" name="q2b" value="b"> 10 %</label>
+        <label class="opt"><input type="radio" name="q2b" value="c"> 40 %</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li>Guía oficial de la Jetson Orin Nano<a class="cite" href="#ref-7">[7]</a> y del ESP32<a class="cite" href="#ref-8">[8]</a>.</li>
+        <li>Tutoriales de PWM<a class="cite" href="#ref-9">[9]</a> y de servos<a class="cite" href="#ref-10">[10]</a> de SparkFun.</li>
+        <li>El hardware que provee la competencia<a class="cite" href="#ref-5">[5]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- ---------- PARADA 3 ---------- -->
+  <article class="stop" data-stop="3" data-title="Percepción: cómo ve el auto" data-color="perc" aria-labelledby="s3">
+    <header class="stop-head">
+      <div class="kicker">Parada 3 de 6 <span class="pill perc">Percibir</span></div>
+      <h2 id="s3">Percepción: cómo ve el auto</h2>
+      <p class="goal">Al terminar vas a entender cómo una foto se convierte en un número útil: cuánto se corrió el auto del centro del carril.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Una imagen es una tabla de números</h3>
+      <p>Para la computadora, una foto es una grilla de <span class="term" tabindex="0" data-g="pixel">píxeles</span>. Cada píxel guarda números que indican su color<a class="cite" href="#ref-11">[11]</a>. Percibir es hacer cuentas sobre esos números para encontrar lo que nos importa: las líneas del carril y las señales.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> Elegir bien cómo describir el color: HSV</h3>
+      <p>Un color se puede describir de varias formas. Una muy usada es <span class="term" tabindex="0" data-g="hsv">HSV</span>: tono (qué color es), saturación (qué tan "puro" es) y valor (qué tan claro es)<a class="cite" href="#ref-11">[11]</a>.</p>
+      <p>Las líneas del carril son blancas. En HSV, "blanco" se describe fácil: poca saturación y mucho brillo. Eso permite separar las líneas del resto con una regla simple. Esa regla se llama <span class="term" tabindex="0" data-g="umbral">umbral</span>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Es como buscar a alguien con remera blanca en una foto de una multitud: no mirás caras, solo buscás "lo más blanco".</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> Mirar la pista desde arriba</h3>
+      <p>Desde la cámara, las líneas del carril parecen juntarse a lo lejos, aunque en la realidad son paralelas. Para medir bien, se transforma la imagen para verla <strong>desde arriba</strong>: la <span class="term" tabindex="0" data-g="vista-cenital">vista cenital</span>. OpenCV lo hace con una transformación de perspectiva que se calcula a partir de 4 puntos<a class="cite" href="#ref-12">[12]</a>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Es pasar de mirar la ruta desde el asiento a mirarla en un mapa satelital: en el mapa, el ancho del carril es el mismo cerca y lejos.</div>
+      <div class="lab">
+        <div class="lab-title">Probalo: umbral y vista cenital</div>
+        <canvas id="vision" width="480" height="270" aria-label="Imagen sintética de la pista"></canvas>
+        <div class="controls">
+          <div class="btn-row" role="group" aria-label="Vista">
+            <button type="button" class="btn small" data-view-btn="cam" aria-pressed="true">Vista de cámara</button>
+            <button type="button" class="btn small" data-view-btn="top" aria-pressed="false">Vista cenital</button>
+          </div>
+          <div class="control"><label for="thr">Umbral de brillo</label><input type="range" id="thr" min="0" max="255" step="1" value="255"><output for="thr" id="thr-out">255</output></div>
+        </div>
+        <p class="hint" id="thr-hint">Bajá el umbral hasta que queden solo las líneas blancas. Si lo bajás demasiado, también aparece el reflejo del piso.</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">4</span> De las líneas a un número</h3>
+      <p>Con las líneas encontradas en la vista cenital, el detector calcula dónde está el centro del carril y cuánto se corrió el auto de ese centro. Ese número es el <span class="term" tabindex="0" data-g="error-lateral">error lateral</span>, y es lo que va a usar el control en la parada 5.</p>
+      <div class="callout aura"><span class="label">En AURA</span>El nodo de carril tiene dos detectores intercambiables por parámetro (<code>hsv_ventanas</code> y <code>l_adaptativo</code>) y publica el estado del carril, sin calcular comandos<a class="cite" href="#ref-28">[28]</a>.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">5</span> Reconocer señales con una red neuronal</h3>
+      <p>Para las señales de tránsito se usa otra técnica: una red neuronal de <span class="term" tabindex="0" data-g="deteccion-objetos">detección de objetos</span> como YOLO. Para cada imagen devuelve cajas con la posición de cada objeto, qué clase es (por ejemplo, "stop") y qué tan segura está<a class="cite" href="#ref-13">[13]</a>.</p>
+      <p>Con la profundidad de la cámara se estima a qué distancia está la señal<a class="cite" href="#ref-28">[28]</a>.</p>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q3t">
+      <h3 id="q3t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="c" data-ok="Exacto. Desde arriba las líneas son paralelas y el ancho del carril se mantiene, así que medir es más fácil." data-bad="Recordá la analogía del mapa satelital: ¿qué pasa con el ancho del carril?">
+        <legend>¿Para qué sirve la vista cenital?</legend>
+        <label class="opt"><input type="radio" name="q3a" value="a"> Para que la imagen pese menos.</label>
+        <label class="opt"><input type="radio" name="q3a" value="b"> Para ver los colores con más brillo.</label>
+        <label class="opt"><input type="radio" name="q3a" value="c"> Para que las líneas se vean paralelas y se pueda medir distancias.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="a" data-ok="Bien. La percepción publica hechos, como el error lateral. Decidir y mover el volante es trabajo de otras partes." data-bad="Pensá en los tres verbos: ¿cuál es el de la percepción?">
+        <legend>¿Qué entrega la detección de carril?</legend>
+        <label class="opt"><input type="radio" name="q3b" value="a"> Un dato: cuánto se corrió el auto del centro del carril.</label>
+        <label class="opt"><input type="radio" name="q3b" value="b"> El ángulo exacto del volante.</label>
+        <label class="opt"><input type="radio" name="q3b" value="c"> La orden de frenar.</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li>Tutoriales oficiales de procesamiento de imagen de OpenCV<a class="cite" href="#ref-14">[14]</a>.</li>
+        <li>Capítulo de detección de carril de <em>Algorithms for Automated Driving</em><a class="cite" href="#ref-16">[16]</a>.</li>
+        <li>Duckietown, una plataforma educativa con autos chicos que siguen carriles<a class="cite" href="#ref-15">[15]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- ---------- PARADA 4 ---------- -->
+  <article class="stop" data-stop="4" data-title="Decisión: quién manda" data-color="dec" aria-labelledby="s4">
+    <header class="stop-head">
+      <div class="kicker">Parada 4 de 6 <span class="pill dec">Decidir</span></div>
+      <h2 id="s4">Decisión: quién manda</h2>
+      <p class="goal">Al terminar vas a poder leer una máquina de estados y explicar por qué una emergencia le gana a todo lo demás.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Uno solo decide</h3>
+      <p>El auto recibe muchos datos a la vez: el carril, las señales, el sensor de obstáculos. Si cada parte pudiera mover el auto por su cuenta, se pelearían: una diría "doblá" y otra "frená". Por eso <strong>una sola parte decide</strong> y las demás solo le cuentan lo que ven.</p>
+      <div class="callout aura"><span class="label">En AURA</span>La percepción y el hardware publican hechos. Solo el nodo <code>bfmc_decision</code> decide y es el único que manda la orden final al auto<a class="cite" href="#ref-28">[28]</a>.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> Máquina de estados</h3>
+      <p>Una <span class="term" tabindex="0" data-g="maquina-estados">máquina de estados</span> divide el comportamiento en situaciones (estados). En cada estado el auto hace una sola cosa, y pasa a otro estado cuando ocurre un evento<a class="cite" href="#ref-17">[17]</a><a class="cite" href="#ref-18">[18]</a>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Un semáforo es una máquina de estados: verde, amarillo, rojo. No puede estar en dos a la vez, y cambia cuando pasa el tiempo.</div>
+      <div class="lab">
+        <div class="lab-title">Probalo: disparale eventos al auto</div>
+        <div class="fsm" id="fsm">
+          <div class="state" data-s="carril">Seguir carril<small>lo normal</small></div>
+          <div class="state" data-s="stop">Frenar en el stop<small>maniobra</small></div>
+          <div class="state" data-s="espera">Esperar<small>maniobra</small></div>
+          <div class="state" data-s="emergencia">Emergencia<small>parado</small></div>
+        </div>
+        <div class="btn-row" role="group" aria-label="Eventos">
+          <button type="button" class="btn small" data-ev="senal">Aparece un stop</button>
+          <button type="button" class="btn small" data-ev="detenido">El auto se detuvo</button>
+          <button type="button" class="btn small" data-ev="tiempo">Pasó el tiempo de espera</button>
+          <button type="button" class="btn small" data-ev="obstaculo">Obstáculo cerca</button>
+          <button type="button" class="btn small" data-ev="despejado">Se despejó</button>
+        </div>
+        <p class="log" id="fsm-log" aria-live="polite">Estado: seguir carril.</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> Prioridades</h3>
+      <p>¿Qué pasa si aparece un obstáculo en medio de una maniobra? Se resuelve con un orden de <strong>prioridades</strong>: en cada ciclo gana la fuente más importante que tenga algo para decir<a class="cite" href="#ref-28">[28]</a>.</p>
+      <ol class="prio" id="prio">
+        <li data-p="emergencia">Emergencia: obstáculo, se perdió el enlace con el ESP32 o se perdió el carril. Parar.</li>
+        <li data-p="maniobra">Maniobra activa: seguir la maniobra e ignorar el carril.</li>
+        <li data-p="evento">Evento de señal o intersección: empezar la maniobra que corresponde.</li>
+        <li data-p="carril">Seguir carril: el comportamiento por defecto.</li>
+      </ol>
+      <p class="hint">La máquina de arriba marca acá qué prioridad está ganando.</p>
+      <p>Las máquinas de estados son simples y fáciles de seguir. Cuando el comportamiento crece mucho, hay alternativas como los árboles de comportamiento<a class="cite" href="#ref-19">[19]</a>.</p>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q4t">
+      <h3 id="q4t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="b" data-ok="Correcto. La emergencia tiene la prioridad más alta: le gana a la maniobra." data-bad="Mirá la lista de prioridades: ¿cuál está primera?">
+        <legend>El auto está frenando en un stop y aparece un obstáculo. ¿Qué gana?</legend>
+        <label class="opt"><input type="radio" name="q4a" value="a"> La maniobra del stop, porque ya había empezado.</label>
+        <label class="opt"><input type="radio" name="q4a" value="b"> La emergencia, porque tiene la prioridad más alta.</label>
+        <label class="opt"><input type="radio" name="q4a" value="c"> Seguir carril, porque es lo normal.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="a" data-ok="Exacto. Si cada parte pudiera mover el auto, se contradecirían." data-bad="Pensá qué pasa si la cámara dice doblar y el sensor dice frenar al mismo tiempo.">
+        <legend>¿Por qué decide una sola parte?</legend>
+        <label class="opt"><input type="radio" name="q4b" value="a"> Para que no haya órdenes contradictorias.</label>
+        <label class="opt"><input type="radio" name="q4b" value="b"> Porque la computadora no puede hacer dos cosas.</label>
+        <label class="opt"><input type="radio" name="q4b" value="c"> Para que el auto vaya más rápido.</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li>Clases de máquinas de estados para robots de CMU<a class="cite" href="#ref-17">[17]</a> y Brown<a class="cite" href="#ref-18">[18]</a>.</li>
+        <li>Máquinas de estados y árboles de comportamiento, UW-Madison<a class="cite" href="#ref-19">[19]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- ---------- PARADA 5 ---------- -->
+  <article class="stop" data-stop="5" data-title="Control: de la decisión al volante" data-color="act" aria-labelledby="s5">
+    <header class="stop-head">
+      <div class="kicker">Parada 5 de 6 <span class="pill act">Actuar</span></div>
+      <h2 id="s5">Control: de la decisión al volante</h2>
+      <p class="goal">Al terminar vas a entender cómo el error lateral se convierte en un ángulo de volante, y qué hace cada parte de un PID.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Lazo cerrado: medir, corregir, volver a medir</h3>
+      <p>El control usa el error lateral de la percepción para calcular cuánto girar el volante. Después del giro, la cámara vuelve a medir y el control vuelve a corregir. Como la salida vuelve a entrar, se llama <span class="term" tabindex="0" data-g="lazo-cerrado">lazo cerrado</span>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Regular la ducha: tocás el agua (medís), girás la canilla (corregís), esperás y volvés a tocar.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> PID: tres formas de corregir</h3>
+      <p>El controlador <span class="term" tabindex="0" data-g="pid">PID</span> suma tres correcciones<a class="cite" href="#ref-20">[20]</a>:</p>
+      <ul>
+        <li><strong>P (proporcional):</strong> cuanto más corrido estás, más girás.</li>
+        <li><strong>I (integral):</strong> si hace rato que estás un poco corrido, suma de a poco para corregirlo.</li>
+        <li><strong>D (derivativa):</strong> si te estás acercando rápido al centro, frena el giro para no pasarte.</li>
+      </ul>
+      <div class="callout formula"><span class="label">Fórmula</span><span class="eq">u = Kp·e + Ki·∫e dt + Kd·de/dt</span><em>e</em> es el error lateral, <em>u</em> es el giro del volante y Kp, Ki, Kd son las <span class="term" tabindex="0" data-g="ganancia">ganancias</span>: cuánto pesa cada corrección.</div>
+      <div class="callout example"><span class="label">Ejemplo</span>Con Kp = 2 y el auto corrido 0,1 m a la derecha, la parte P pide girar 2 × 0,1 = 0,2 rad hacia la izquierda.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> Pure pursuit: perseguir un punto adelante</h3>
+      <p>Otra forma de controlar es <span class="term" tabindex="0" data-g="pure-pursuit">pure pursuit</span>: elegir un punto del carril a cierta distancia adelante y calcular la curva que lleva al auto hasta ese punto<a class="cite" href="#ref-21">[21]</a><a class="cite" href="#ref-22">[22]</a>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Andando en bici no mirás la rueda: mirás unos metros adelante y vas hacia ahí. Si mirás muy cerca, zigzagueás. Si mirás muy lejos, cortás las curvas.</div>
+      <div class="callout formula"><span class="label">Fórmula</span><span class="eq">δ = atan( 2·L·sin(α) / ld )</span>δ es el ángulo del volante, L es la distancia entre ejes, α es el ángulo hacia el punto elegido y ld es qué tan adelante está ese punto.</div>
+    </div>
+
+    <div class="lab">
+      <div class="lab-title">Probalo: el auto arranca corrido del centro</div>
+      <canvas id="ctrl" width="640" height="240" aria-label="Simulación de control lateral"></canvas>
+      <div class="controls">
+        <div class="btn-row" role="group" aria-label="Controlador">
+          <button type="button" class="btn small" data-ctrl="pid" aria-pressed="true">PID (P y D)</button>
+          <button type="button" class="btn small" data-ctrl="pp" aria-pressed="false">Pure pursuit</button>
+        </div>
+      </div>
+      <div class="controls" id="ctrl-pid">
+        <div class="control"><label for="kp">Kp</label><input type="range" id="kp" min="0" max="6" step="0.1" value="2"><output for="kp" id="kp-out">2,0</output></div>
+        <div class="control"><label for="kd">Kd</label><input type="range" id="kd" min="0" max="3" step="0.05" value="0.3"><output for="kd" id="kd-out">0,30</output></div>
+      </div>
+      <div class="controls" id="ctrl-pp" hidden>
+        <div class="control"><label for="ld">Mirar adelante</label><input type="range" id="ld" min="0.15" max="2" step="0.05" value="0.6"><output for="ld" id="ld-out">0,60 m</output></div>
+      </div>
+      <p class="hint" id="ctrl-verdict" aria-live="polite"></p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">4</span> Cómo el volante se convierte en curva</h3>
+      <p>Para predecir cómo se mueve el auto se usa el <span class="term" tabindex="0" data-g="modelo-bicicleta">modelo de bicicleta</span>: se juntan las dos ruedas de cada eje en una sola, como en una bici<a class="cite" href="#ref-23">[23]</a>. La simulación de arriba usa este modelo.</p>
+      <div class="callout formula"><span class="label">Fórmula</span><span class="eq">θ' = (v / L) · tan(δ)</span>Qué tan rápido gira el auto (θ') depende de la velocidad v, de la distancia entre ejes L y del ángulo del volante δ. Con el mismo volante, ir más rápido hace girar más rápido.</div>
+      <div class="callout aura"><span class="label">En AURA</span>El nodo de control tiene PID y pure pursuit, intercambiables con un parámetro<a class="cite" href="#ref-28">[28]</a>.</div>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q5t">
+      <h3 id="q5t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="b" data-ok="Correcto. La D mira qué tan rápido cambia el error y frena el giro antes de pasarse." data-bad="Probá en la simulación: dejá Kp alto, poné Kd en 0 y después subilo.">
+        <legend>El auto zigzaguea alrededor del centro. ¿Qué ayuda?</legend>
+        <label class="opt"><input type="radio" name="q5a" value="a"> Bajar Kd a cero.</label>
+        <label class="opt"><input type="radio" name="q5a" value="b"> Subir un poco Kd.</label>
+        <label class="opt"><input type="radio" name="q5a" value="c"> Subir mucho Kp.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="a" data-ok="Bien. Mirar muy cerca hace correcciones bruscas; mirar más lejos suaviza." data-bad="Pensá en la bici: ¿qué pasa si mirás la rueda?">
+        <legend>En pure pursuit, si el punto está muy cerca del auto…</legend>
+        <label class="opt"><input type="radio" name="q5b" value="a"> …el auto corrige bruscamente y puede zigzaguear.</label>
+        <label class="opt"><input type="radio" name="q5b" value="b"> …el auto corta las curvas.</label>
+        <label class="opt"><input type="radio" name="q5b" value="c"> …no cambia nada.</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li><em>Algorithms for Automated Driving</em>: PID<a class="cite" href="#ref-20">[20]</a>, pure pursuit<a class="cite" href="#ref-22">[22]</a> y modelo de bicicleta<a class="cite" href="#ref-23">[23]</a>.</li>
+        <li>El informe original de pure pursuit, de Carnegie Mellon<a class="cite" href="#ref-21">[21]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- ---------- PARADA 6 ---------- -->
+  <article class="stop" data-stop="6" data-title="ROS2: el sistema nervioso" data-color="sys" aria-labelledby="s6">
+    <header class="stop-head">
+      <div class="kicker">Parada 6 de 6 <span class="pill sys">Cómo se conecta todo</span></div>
+      <h2 id="s6">ROS2: el sistema nervioso</h2>
+      <p class="goal">Al terminar vas a poder dibujar el auto como un grafo de nodos que se pasan mensajes.</p>
+    </header>
+
+    <div class="block">
+      <h3><span class="n">1</span> Nodos: un programa, una tarea</h3>
+      <p>ROS2 es un conjunto de herramientas para armar el software de un robot como muchas piezas chicas. Cada pieza es un <span class="term" tabindex="0" data-g="nodo">nodo</span>: un programa con una sola tarea, como "leer la cámara" o "detectar el carril"<a class="cite" href="#ref-24">[24]</a>.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">2</span> Topics: canales de mensajes</h3>
+      <p>Los nodos se comunican publicando <span class="term" tabindex="0" data-g="mensaje">mensajes</span> en <span class="term" tabindex="0" data-g="topic">topics</span>. Cualquier cantidad de nodos puede suscribirse a un topic para recibir esos mensajes, y el que publica y el que recibe tienen que usar el mismo tipo de mensaje<a class="cite" href="#ref-25">[25]</a>.</p>
+      <div class="callout analogy"><span class="label">Analogía</span>Un topic es como una radio: el que transmite no sabe quién escucha, y cualquiera puede sintonizar la frecuencia.</div>
+      <p>Además hay <span class="term" tabindex="0" data-g="servicio">servicios</span>, para pedir algo y esperar una respuesta, y parámetros, para configurar un nodo sin cambiar su código<a class="cite" href="#ref-26">[26]</a><a class="cite" href="#ref-27">[27]</a>.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="n">3</span> El auto entero, como un grafo</h3>
+      <div class="lab">
+        <div class="lab-title">Probalo: mandá un mensaje por el auto</div>
+        <div class="scroll-x" tabindex="0" aria-label="Grafo deslizable">
+        <svg viewBox="0 0 640 300" id="graph" role="group" aria-label="Grafo de nodos del auto AURA">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line-strong)"/></marker></defs>
+          <g fill="none" stroke="var(--line-strong)" stroke-width="2" marker-end="url(#arr)">
+            <path id="e1" d="M118 150 H160"/>
+            <path id="e2" d="M246 140 C270 100, 280 80, 300 78"/>
+            <path id="e3" d="M246 160 C270 200, 280 222, 300 222"/>
+            <path id="e4" d="M386 90 C410 100, 425 115, 440 130"/>
+            <path id="e5" d="M386 222 C430 222, 450 200, 466 178"/>
+            <path id="e6" d="M500 98 V130" marker-start="url(#arr)"/>
+            <path id="e7" d="M552 154 H574"/>
+          </g>
+          <g class="gnode" data-n="camera" tabindex="0" role="button"><rect x="12" y="128" width="106" height="44" rx="10" fill="var(--perc-bg)" stroke="var(--perc)" stroke-width="2"/><text x="65" y="155" text-anchor="middle" font-size="13" font-weight="600" fill="var(--perc-ink)">camera</text></g>
+          <g class="gnode" data-n="lane" tabindex="0" role="button"><rect x="160" y="128" width="86" height="44" rx="10" fill="var(--perc-bg)" stroke="var(--perc)" stroke-width="2"/><text x="203" y="155" text-anchor="middle" font-size="13" font-weight="600" fill="var(--perc-ink)">lane</text></g>
+          <g class="gnode" data-n="control" tabindex="0" role="button"><rect x="300" y="56" width="86" height="44" rx="10" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="343" y="83" text-anchor="middle" font-size="13" font-weight="600" fill="var(--act-ink)">control</text></g>
+          <g class="gnode" data-n="signs" tabindex="0" role="button"><rect x="300" y="200" width="86" height="44" rx="10" fill="var(--perc-bg)" stroke="var(--perc)" stroke-width="2"/><text x="343" y="227" text-anchor="middle" font-size="13" font-weight="600" fill="var(--perc-ink)">signs</text></g>
+          <g class="gnode" data-n="decision" tabindex="0" role="button"><rect x="420" y="132" width="132" height="44" rx="10" fill="var(--dec-bg)" stroke="var(--dec)" stroke-width="2"/><text x="486" y="159" text-anchor="middle" font-size="13" font-weight="600" fill="var(--dec-ink)">decision</text></g>
+          <g class="gnode" data-n="maneuvers" tabindex="0" role="button"><rect x="420" y="52" width="132" height="44" rx="10" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="486" y="79" text-anchor="middle" font-size="13" font-weight="600" fill="var(--act-ink)">maneuvers</text></g>
+          <g class="gnode" data-n="bridge" tabindex="0" role="button"><rect x="576" y="110" width="56" height="80" rx="10" fill="var(--act-bg)" stroke="var(--act)" stroke-width="2"/><text x="604" y="146" text-anchor="middle" font-size="11" font-weight="600" fill="var(--act-ink)">hw</text><text x="604" y="161" text-anchor="middle" font-size="11" font-weight="600" fill="var(--act-ink)">bridge</text></g>
+          <circle id="msg" r="7" fill="var(--ink)" opacity="0"/>
+        </svg>
+        </div>
+        <p class="hint scroll-hint">Deslizá el grafo de costado para verlo entero.</p>
+        <div class="controls">
+          <button type="button" class="btn small primary" id="send-msg">Mandar una imagen por el auto</button>
+          <span class="hint" style="margin:0">También podés tocar cada nodo.</span>
+        </div>
+        <div class="panel" id="node-panel" aria-live="polite" style="margin-top:12px"><p>Tocá un nodo para ver qué recibe y qué publica.</p></div>
+      </div>
+      <p>Fijate en los colores: son los mismos verbos de la parada 1. ROS2 es lo que conecta los ojos, el cerebro y los músculos.</p>
+    </div>
+
+    <form class="quiz" data-quiz aria-labelledby="q6t">
+      <h3 id="q6t">Repaso rápido</h3>
+      <fieldset class="q" data-answer="c" data-ok="Correcto. El que publica no necesita saber quién escucha: cualquiera se suscribe." data-bad="Recordá la analogía de la radio.">
+        <legend>¿Qué es un topic?</legend>
+        <label class="opt"><input type="radio" name="q6a" value="a"> Un programa que hace una tarea.</label>
+        <label class="opt"><input type="radio" name="q6a" value="b"> Un archivo de configuración.</label>
+        <label class="opt"><input type="radio" name="q6a" value="c"> Un canal donde los nodos publican mensajes y otros se suscriben.</label>
+      </fieldset>
+      <fieldset class="q" data-answer="b" data-ok="Exacto: la imagen la percibe camera, lane la convierte en datos, control calcula el volante, decision elige y el bridge lo manda al ESP32." data-bad="Seguí la flecha en el grafo desde la cámara.">
+        <legend>¿En qué orden viaja la información del carril?</legend>
+        <label class="opt"><input type="radio" name="q6b" value="a"> decision → camera → control → lane</label>
+        <label class="opt"><input type="radio" name="q6b" value="b"> camera → lane → control → decision → bridge</label>
+        <label class="opt"><input type="radio" name="q6b" value="c"> bridge → decision → lane → camera</label>
+      </fieldset>
+      <button class="btn" type="submit">Revisar respuestas</button>
+    </form>
+
+    <div class="callout aura" style="margin-top:28px"><span class="label">Terminaste el recorrido</span>Ya tenés el mapa completo. El siguiente paso es ver cómo está armado todo esto en nuestro código.<p style="margin:10px 0 0"><a class="btn primary" href="#/aura">Conocer el proyecto AURA</a></p></div>
+
+    <div class="more">
+      <h3>Para profundizar</h3>
+      <ul>
+        <li>Tutoriales oficiales de ROS2 Humble: nodos<a class="cite" href="#ref-24">[24]</a>, topics<a class="cite" href="#ref-25">[25]</a> y servicios<a class="cite" href="#ref-26">[26]</a>.</li>
+        <li>Conceptos básicos de ROS2<a class="cite" href="#ref-27">[27]</a>.</li>
+      </ul>
+    </div>
+  </article>
+
+  <nav class="stop-nav" aria-label="Paradas">
+    <button type="button" class="btn" id="prev-stop">← Parada anterior</button>
+    <button type="button" class="btn primary" id="next-stop">Completar y seguir →</button>
+  </nav>
+  <div style="height:48px"></div>
+  </div>
+</section>
+
+<!-- ================= CONOCER AURA ================= -->
+<section class="view" data-view="aura" aria-labelledby="t-aura">
+  <div class="reading page">
+    <span class="pill dec">Proyecto AURA</span>
+    <h1 id="t-aura" style="margin-top:12px">Cómo está armado nuestro auto</h1>
+    <p class="lead" style="color:var(--ink-2);font-size:1.1rem">AURA es el equipo de la Universidad Austral para la BFMC. Esta página es un mapa general. El detalle vive en el repositorio, así que cada parte enlaza a su documentación.</p>
+    <p><a class="btn" href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/tree/dev" target="_blank" rel="noopener">Abrir el repositorio en GitHub ↗</a></p>
+
+    <div class="block">
+      <h2>El hardware, en una frase</h2>
+      <p>Una <strong>Jetson Orin Nano</strong> con Ubuntu 22.04 y ROS2 Humble hace la percepción, la decisión y el control. Un <strong>ESP32</strong> maneja los motores con un puente H, la dirección con un servo y el sensor ultrasónico. Se hablan por un único enlace serial<a class="cite" href="#ref-28">[28]</a>.</p>
+      <p>El firmware del ESP32 no está en este repo: vive en <a href="https://github.com/Bosch-Aura/embedded" target="_blank" rel="noopener">Bosch-Aura/embedded ↗</a>.</p>
+    </div>
+
+    <div class="block">
+      <h2>Las carpetas del repositorio</h2>
+      <p>Cada carpeta de primer nivel es independiente. Tocá cada una para ver qué tiene.</p>
+      <ul class="tree">
+        <li><details><summary><code>ros2_ws/src/</code> <span class="what">el código del auto</span></summary><div class="body">Un paquete de ROS2 por funcionalidad, todos con el prefijo <code>bfmc_</code>. Abajo está cada uno. <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/tree/dev/ros2_ws/src" target="_blank" rel="noopener">Ver ↗</a></div></details></li>
+        <li><details><summary><code>docs/</code> <span class="what">la documentación</span></summary><div class="body"><code>ARQUITECTURA.md</code> es la fuente única de la arquitectura: si otro documento la contradice, gana ella. En <code>adr/</code> están las decisiones puntuales, por ejemplo por qué el ESP32 es la única autoridad ante obstáculos. <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/blob/dev/docs/ARQUITECTURA.md" target="_blank" rel="noopener">Leer la arquitectura ↗</a></div></details></li>
+        <li><details><summary><code>frontend/</code> <span class="what">páginas web para el auto</span></summary><div class="body">Hoy tiene el visor de calibración: una herramienta de pista que muestra la cámara y el carril, cambia parámetros y llama a los servicios del puente (Iniciar, Frenar, Rearmar, Destrabar). <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/tree/dev/frontend" target="_blank" rel="noopener">Ver ↗</a></div></details></li>
+        <li><details><summary><code>herramientas/</code> <span class="what">herramientas fuera de ROS</span></summary><div class="body">El simulador de carril: prueba la lógica del carril sin el auto, con el detector y el control reales y un modelo de bicicleta. <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/tree/dev/herramientas/simulador_carril" target="_blank" rel="noopener">Ver ↗</a></div></details></li>
+        <li><details><summary><code>onboarding/</code> <span class="what">esta página</span></summary><div class="body">HTML, CSS y JavaScript sin dependencias. Su README explica cómo verla y cómo se publica.</div></details></li>
+        <li><details><summary><code>.github/</code> <span class="what">automatizaciones</span></summary><div class="body">Los checks de los PR hacia <code>main</code> (tests de ROS2 y convenciones de Jira), el dueño de cada parte (CODEOWNERS) y la publicación de esta página.</div></details></li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h2>Los paquetes de ROS2</h2>
+      <p>Cada paquete es una pieza del grafo de la parada 6, con el mismo color de su verbo<a class="cite" href="#ref-28">[28]</a>.</p>
+      <div class="legend" style="margin-bottom:14px"><span class="pill perc">Percibir</span><span class="pill dec">Decidir</span><span class="pill act">Actuar</span><span class="pill sys">Soporte</span></div>
+      <div class="pkgs" id="pkgs"></div>
+    </div>
+
+    <div class="block">
+      <h2>Reglas que respeta todo nodo</h2>
+      <ul>
+        <li><strong>Un nodo, una responsabilidad.</strong> Si hay que explicarlo con "y", son dos nodos.</li>
+        <li><strong>Solo mensajes.</strong> Ningún paquete importa código de otro.</li>
+        <li><strong>Los sensores no deciden.</strong> Solo <code>bfmc_decision</code> publica <code>/cmd/drive</code>.</li>
+        <li><strong>Unidades SI dentro de ROS</strong> (m/s, rad, m). La conversión al ESP32 ocurre solo en el bridge.</li>
+        <li><strong>Nada hardcodeado.</strong> Umbrales y ganancias van en <code>config/params.yaml</code>.</li>
+        <li><strong>El tiempo se puede simular.</strong> La lógica recibe el instante como argumento, para poder testearla rápido.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h2>Por dónde empezar</h2>
+      <ol class="steps">
+        <li><strong>Hacé el recorrido de aprendizaje</strong> si todavía no lo hiciste. <a href="#/aprender/1">Ir al recorrido</a></li>
+        <li><strong>Leé la arquitectura.</strong> <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/blob/dev/docs/ARQUITECTURA.md" target="_blank" rel="noopener"><code>docs/ARQUITECTURA.md</code> ↗</a></li>
+        <li><strong>Cloná el repo y corré los tests con Docker</strong> (funciona en cualquier sistema operativo):
+<pre>git clone https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2.git
+cd autonomous-vehicle-BFMC-ros2
+git switch dev
+docker compose run --rm test</pre></li>
+        <li><strong>Elegí un paquete y leé su README.</strong> Cada uno explica sus topics, parámetros y cómo probarlo.</li>
+        <li><strong>Para tu primer cambio:</strong> pedí un ticket en Jira y creá una rama <code>tipo/A2-&lt;número&gt;-descripcion</code>. Cada commit empieza con el ticket, por ejemplo <code>A2-12: agregar nodo de seguimiento de carril</code>. La rama de integración del equipo es <code>dev</code>.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GLOSARIO ================= -->
+<section class="view" data-view="glosario" aria-labelledby="t-glo">
+  <div class="wrap page">
+    <h1 id="t-glo">Glosario</h1>
+    <p style="color:var(--ink-2)">Las palabras nuevas del recorrido, en una línea cada una. En el texto aparecen subrayadas con puntos: pasá el mouse o enfocalas para ver la definición.</p>
+    <dl class="glossary" id="glossary">
+      <div id="g-deteccion-objetos"><dt>Detección de objetos</dt><dd>Encontrar en una imagen dónde está cada objeto y de qué tipo es, con una caja alrededor.</dd></div>
+      <div id="g-error-lateral"><dt>Error lateral</dt><dd>Cuánto se corrió el auto del centro del carril, en metros.</dd></div>
+      <div id="g-ganancia"><dt>Ganancia</dt><dd>Número que dice cuánto pesa una corrección en un controlador. Ejemplo: Kp en un PID.</dd></div>
+      <div id="g-hsv"><dt>HSV</dt><dd>Forma de describir un color con tono, saturación y valor (brillo).</dd></div>
+      <div id="g-lazo-cerrado"><dt>Lazo cerrado</dt><dd>Control que mide el resultado de su propia acción y vuelve a corregir.</dd></div>
+      <div id="g-maquina-estados"><dt>Máquina de estados</dt><dd>Forma de organizar un comportamiento en situaciones (estados) que cambian cuando pasa un evento.</dd></div>
+      <div id="g-mensaje"><dt>Mensaje</dt><dd>Paquete de datos con un tipo fijo que un nodo de ROS2 publica en un topic.</dd></div>
+      <div id="g-microcontrolador"><dt>Microcontrolador</dt><dd>Computadora muy chica y simple, pensada para controlar hardware con tiempos precisos.</dd></div>
+      <div id="g-modelo-bicicleta"><dt>Modelo de bicicleta</dt><dd>Simplificación del auto que junta las dos ruedas de cada eje en una, para calcular cómo se mueve.</dd></div>
+      <div id="g-nodo"><dt>Nodo</dt><dd>En ROS2, un programa con una sola tarea, que se comunica con otros por mensajes.</dd></div>
+      <div id="g-pid"><dt>PID</dt><dd>Controlador que suma tres correcciones: proporcional, integral y derivativa.</dd></div>
+      <div id="g-pixel"><dt>Píxel</dt><dd>Cada punto de una imagen. Guarda números que indican su color.</dd></div>
+      <div id="g-puente-h"><dt>Puente H</dt><dd>Circuito que permite que la corriente pase por un motor en un sentido o en el otro.</dd></div>
+      <div id="g-pure-pursuit"><dt>Pure pursuit</dt><dd>Control que apunta a un punto del camino a cierta distancia adelante del auto.</dd></div>
+      <div id="g-pwm"><dt>PWM</dt><dd>Modulación por ancho de pulso: prender y apagar una señal rápido; importa cuánto tiempo queda prendida.</dd></div>
+      <div id="g-servicio"><dt>Servicio</dt><dd>En ROS2, un pedido a un nodo que espera una respuesta, como "calibrá" o "frená".</dd></div>
+      <div id="g-topic"><dt>Topic</dt><dd>En ROS2, un canal con nombre donde los nodos publican mensajes y otros se suscriben.</dd></div>
+      <div id="g-ultrasonico"><dt>Sensor ultrasónico</dt><dd>Mide la distancia a un objeto con un sonido que no escuchamos y su eco.</dd></div>
+      <div id="g-umbral"><dt>Umbral</dt><dd>Valor de corte: lo que lo supera se queda y lo demás se descarta.</dd></div>
+      <div id="g-vista-cenital"><dt>Vista cenital</dt><dd>La imagen de la pista transformada para verla desde arriba, como un mapa.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ================= REFERENCIAS ================= -->
+<section class="view" data-view="referencias" aria-labelledby="t-ref">
+  <div class="reading page">
+    <h1 id="t-ref">Referencias</h1>
+    <p style="color:var(--ink-2)">De dónde sale cada dato del recorrido. Las fuentes están en inglés salvo que se indique otra cosa. Todos los enlaces se revisaron el 14 de diciembre de 2026.</p>
+    <ol class="refs">
+      <li id="ref-1">SAE International. <a href="https://saemobilus.sae.org/content/j3016_202104" target="_blank" rel="noopener">J3016: Taxonomy and Definitions for Terms Related to Driving Automation Systems</a>. <span class="src">Norma oficial de los niveles de automatización.</span></li>
+      <li id="ref-2">Philip Koopman, Carnegie Mellon University. <a href="https://users.ece.cmu.edu/~koopman/j3016/index.html" target="_blank" rel="noopener">SAE J3016 User Guide</a>. <span class="src">Guía comentada de la norma.</span></li>
+      <li id="ref-3">Universidad de Toronto. <a href="https://www.coursera.org/specializations/self-driving-cars" target="_blank" rel="noopener">Self-Driving Cars Specialization</a> (Coursera). <span class="src">Curso de cuatro módulos. Puede ser pago.</span></li>
+      <li id="ref-4">F1TENTH. <a href="https://arxiv.org/abs/2209.11181" target="_blank" rel="noopener">Teaching Autonomous Systems Hands-On: Leveraging Modular Small-Scale Hardware in the Robotics Classroom</a> (arXiv). <span class="src">Cómo se enseña con autos a escala 1/10.</span></li>
+      <li id="ref-5">Bosch Engineering Center Cluj. <a href="https://documentation.boschfuturemobility.com/" target="_blank" rel="noopener">Bosch Future Mobility Challenge, documentación de la competencia</a>. <span class="src">Documentación oficial de la BFMC.</span></li>
+      <li id="ref-6">RealSense. <a href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf" target="_blank" rel="noopener">RealSense D400 Series Datasheet</a> (PDF, marzo de 2026). <span class="src">Hoja de datos oficial de las cámaras de profundidad D400.</span></li>
+      <li id="ref-7">NVIDIA. <a href="https://developer.nvidia.com/embedded/learn/get-started-jetson-orin-nano-devkit" target="_blank" rel="noopener">Jetson Orin Nano Developer Kit: Getting Started</a>. <span class="src">Guía oficial.</span></li>
+      <li id="ref-8">Espressif. <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/index.html" target="_blank" rel="noopener">ESP-IDF: Get Started (ESP32)</a>. <span class="src">Documentación oficial del ESP32.</span></li>
+      <li id="ref-9">SparkFun. <a href="https://learn.sparkfun.com/tutorials/pulse-width-modulation/all" target="_blank" rel="noopener">Pulse Width Modulation</a>. <span class="src">Tutorial introductorio.</span></li>
+      <li id="ref-10">SparkFun. <a href="https://learn.sparkfun.com/tutorials/hobby-servo-tutorial" target="_blank" rel="noopener">Hobby Servo Tutorial</a>. <span class="src">Tutorial introductorio.</span></li>
+      <li id="ref-11">OpenCV. <a href="https://docs.opencv.org/4.x/df/d9d/tutorial_py_colorspaces.html" target="_blank" rel="noopener">Changing Colorspaces</a>. <span class="src">Tutorial oficial.</span></li>
+      <li id="ref-12">OpenCV. <a href="https://docs.opencv.org/4.x/da/d6e/tutorial_py_geometric_transformations.html" target="_blank" rel="noopener">Geometric Transformations of Images</a>. <span class="src">Tutorial oficial.</span></li>
+      <li id="ref-13">Ultralytics. <a href="https://docs.ultralytics.com/tasks/detect/" target="_blank" rel="noopener">Object Detection</a>. <span class="src">Documentación oficial de YOLO.</span></li>
+      <li id="ref-14">OpenCV. <a href="https://docs.opencv.org/4.x/d2/d96/tutorial_py_table_of_contents_imgproc.html" target="_blank" rel="noopener">Image Processing in OpenCV</a>. <span class="src">Índice de tutoriales oficiales.</span></li>
+      <li id="ref-15">Duckietown (MIT). <a href="https://people.csail.mit.edu/hangzhao/papers/duckietown.pdf" target="_blank" rel="noopener">Paper que presenta la plataforma Duckietown</a> (PDF). <span class="src">Plataforma abierta y de bajo costo para enseñar autonomía.</span></li>
+      <li id="ref-16">Algorithms for Automated Driving. <a href="https://thomasfermi.github.io/Algorithms-for-Automated-Driving/LaneDetection/LaneDetectionOverview.html" target="_blank" rel="noopener">Lane Detection</a>. <span class="src">Libro abierto en línea.</span></li>
+      <li id="ref-17">Carnegie Mellon University, 15-494. <a href="https://www.cs.cmu.edu/afs/cs.cmu.edu/academic/class/15494-s22/lectures/fsm/fsm.pdf" target="_blank" rel="noopener">Finite State Machines</a> (PDF). <span class="src">Clase universitaria.</span></li>
+      <li id="ref-18">Brown University, CS148. <a href="https://cs.brown.edu/courses/cs148/lectures/cs148_6_finitestatemachines.pdf" target="_blank" rel="noopener">Finite State Machines</a> (PDF). <span class="src">Clase universitaria.</span></li>
+      <li id="ref-19">University of Wisconsin–Madison, CS639. <a href="https://pages.cs.wisc.edu/~jphanna/teaching/26spring_cs639/slides/lec18-behavior-architectures.pdf" target="_blank" rel="noopener">Behavior Architectures</a> (PDF). <span class="src">Clase universitaria.</span></li>
+      <li id="ref-20">Algorithms for Automated Driving. <a href="https://thomasfermi.github.io/Algorithms-for-Automated-Driving/Control/PID.html" target="_blank" rel="noopener">PID Control</a>. <span class="src">Libro abierto en línea.</span></li>
+      <li id="ref-21">R. Craig Coulter, Carnegie Mellon University (1992). <a href="https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/" target="_blank" rel="noopener">Implementation of the Pure Pursuit Path Tracking Algorithm</a>. <span class="src">Informe técnico original.</span></li>
+      <li id="ref-22">Algorithms for Automated Driving. <a href="https://thomasfermi.github.io/Algorithms-for-Automated-Driving/Control/PurePursuit.html" target="_blank" rel="noopener">Pure Pursuit</a>. <span class="src">Libro abierto en línea.</span></li>
+      <li id="ref-23">Algorithms for Automated Driving. <a href="https://thomasfermi.github.io/Algorithms-for-Automated-Driving/Control/BicycleModel.html" target="_blank" rel="noopener">Kinematic Bicycle Model</a>. <span class="src">Libro abierto en línea.</span></li>
+      <li id="ref-24">Open Robotics. <a href="https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Nodes/Understanding-ROS2-Nodes.html" target="_blank" rel="noopener">ROS 2 Humble: Understanding nodes</a>. <span class="src">Tutorial oficial.</span></li>
+      <li id="ref-25">Open Robotics. <a href="https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html" target="_blank" rel="noopener">ROS 2 Humble: Understanding topics</a>. <span class="src">Tutorial oficial.</span></li>
+      <li id="ref-26">Open Robotics. <a href="https://docs.ros.org/en/humble/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html" target="_blank" rel="noopener">ROS 2 Humble: Understanding services</a>. <span class="src">Tutorial oficial.</span></li>
+      <li id="ref-27">Open Robotics. <a href="https://docs.ros.org/en/humble/Concepts/Basic.html" target="_blank" rel="noopener">ROS 2 Humble: Basic concepts</a>. <span class="src">Documentación oficial.</span></li>
+      <li id="ref-28">Equipo AURA. <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/blob/dev/docs/ARQUITECTURA.md" target="_blank" rel="noopener">Arquitectura del sistema (docs/ARQUITECTURA.md)</a>. <span class="src">En español. Fuente de todo lo que dice "En AURA".</span></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>Equipo AURA · Universidad Austral · <a href="https://github.com/Bosch-Aura/autonomous-vehicle-BFMC-ros2/tree/dev/onboarding" target="_blank" rel="noopener">¿Encontraste un error? Proponé un cambio</a></footer>
+
+<script src="app.js"></script>
+</body>
+</html>
