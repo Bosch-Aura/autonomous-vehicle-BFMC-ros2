@@ -439,3 +439,59 @@ def test_la_curvatura_es_positiva_si_el_carril_dobla_a_la_izquierda(k, esperada)
     resultado = detectar(carril_curvo(k))
     assert resultado.detected is True
     assert resultado.curvature == pytest.approx(esperada, abs=0.05)
+
+
+# --- limpieza y búsqueda elegidas con probar_imagen (A2-158) -------------------------
+
+def test_sin_bordes_borra_un_borde_entre_dos_pisos_y_deja_la_linea_pintada():
+    imagen = np.full((ALTO, ANCHO, 3), 40, dtype=np.uint8)
+    linea(imagen, (50, ALTO - 1), (50, 0), 6)                  # pintada: oscuro a los dos lados
+    imagen[:, 150:] = 190                                     # piso claro, no llega al umbral
+    imagen[:, 144:150] = 255                                  # borde: claro de un lado
+    detector = LaneDetector(configuracion(edge_bright_fraction=0.25))
+    mascara = detector.analizar(imagen).mascara
+    assert mascara[:, 47:54].any()
+    assert not mascara[:, 140:].any()
+
+
+def test_las_manchas_anchas_se_borran_y_la_linea_de_pare_igual_se_detecta():
+    imagen = carril_cenital(ANCHO, ALTO, 50, 150, grosor=5)
+    imagen[20:60, 160:200] = 255                              # una caja: 16 cm de ancho
+    imagen[170:180, 40:160] = 255                             # línea de pare
+    analisis = LaneDetector(configuracion(blob_max_width_m=0.03)).analizar(imagen)
+    assert not analisis.cenital[20:60, 160:200].any()
+    assert analisis.resultado.intersection_detected is True   # se mide antes de limpiar
+
+
+def test_el_ancla_tapa_lo_que_esta_mas_alla_de_la_linea_mas_cercana():
+    imagen = linea(lienzo(ANCHO, ALTO), (60, ALTO - 1), (60, 0), 5)
+    linea(imagen, (20, 150), (20, 20), 5)                     # más allá de la línea izquierda
+    analisis = LaneDetector(configuracion(anchor_mask=True)).analizar(imagen)
+    assert analisis.cenital[:, 55:66].any()
+    assert not analisis.cenital[:, :40].any()
+
+
+def test_con_pares_las_ventanas_arrancan_en_las_lineas_a_un_ancho_de_carril():
+    imagen = carril_cenital(ANCHO, ALTO, 10, 190, grosor=10)  # las más fuertes: 0,72 m entre sí
+    linea(imagen, (90, ALTO - 1), (90, 0), 4)                 # la del carril, más débil
+    assert not (detectar(imagen).left_valid and detectar(imagen).right_valid)
+    resultado = detectar(imagen, paired_start=True)
+    assert resultado.left_valid and resultado.right_valid
+    assert resultado.lateral_error_m == pytest.approx((100 - 140) * M_POR_PX, abs=0.01)
+
+
+def test_con_paralelas_las_dos_lineas_comparten_la_forma():
+    resultado = detectar(carril_cenital(ANCHO, ALTO, 50, 150, desvio_arriba=20),
+                         parallel_fit=True)
+    assert resultado.left_fit[:2] == pytest.approx(resultado.right_fit[:2])
+    assert resultado.right_fit[2] - resultado.left_fit[2] == pytest.approx(100, abs=2)
+
+
+def test_si_no_son_pareja_cerca_manda_deja_la_linea_cercana_al_auto():
+    imagen = linea(lienzo(ANCHO, ALTO), (50, ALTO - 1), (50, 110), 8)   # cerca, gruesa
+    linea(imagen, (170, 120), (170, 0), 4)                               # lejos, fina y más larga
+    por_residuo = detectar(imagen)
+    assert (por_residuo.left_valid, por_residuo.right_valid) == (False, True)
+    cerca = detectar(imagen, near_side_wins=True)
+    assert (cerca.left_valid, cerca.right_valid) == (True, False)
+    assert cerca.width_discarded == 'right'

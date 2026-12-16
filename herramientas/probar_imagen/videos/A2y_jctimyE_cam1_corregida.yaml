@@ -1,0 +1,54 @@
+# Geometría de la cámara de A2y_jctimyE_cam1_corregida.mp4 (Carolo, auto 1:10, 368x236).
+# Pisa solo estos valores del params.yaml de bfmc_lane_detection:
+#   python probar_imagen.py <video> --params videos/A2y_jctimyE_cam1_corregida.yaml
+# (con esta geometría no hacen falta --tapar, --guiado ni --tapar-lineas: 98 % de los cuadros
+# con dos líneas; --componentes 0.03 borra los pedazos de cajas pegados a la línea, que la
+# doblaban, y lleva a 100 %; --paralelas ajusta las dos líneas con la misma forma y evita que
+# la discontinua abra la punta cercana en la entrada de la curva; --pares hace falta con el
+# trapecio ancho para no arrancar sobre la línea exterior).
+#
+# No hay calibración de esta cámara: los valores salen de mirar cuadros y de buscar en grilla.
+# - Sin apertura morfológica (morph_kernel_px: 1): a 368x236 la línea mide 1-2 px dentro del
+#   trapecio y la apertura de 3 px la borraba entera, mientras los bordes de las cajas
+#   (4-6 px) sobrevivían. Era la causa de perder la línea en la curva y junto a las cajas.
+# - Lente: ~90° de campo horizontal -> fx = fy ~ 184 px (supuesto).
+# - cx = 120, cerca del punto de fuga (x ~ 130), no en el centro (184): la cámara está girada
+#   ~15° a la izquierda y el modelo no tiene yaw; correr el centro óptico lo compensa.
+# - Altura 0,28 m y pitch 16°: búsqueda en grilla (cx, pitch, altura, ancho) por cuadros con
+#   dos líneas en el inicio, las cajas y la curva.
+# - Trapecio ancho y largo, ±0,90 m desde 0,20 m: la línea de abajo queda por debajo de la
+#   imagen (y = 264 de 236) y sale por los dos costados (más ancho, la parte de arriba también
+#   sale). --pares arranca con los píxeles de toda la altura: la mitad de abajo de la vista cae
+#   fuera del cuadro o sobre el capó. Con el trapecio ancho entran la
+#   línea exterior y la del carril de al lado, y hacen falta dos cosas para seguir en 100 %:
+#   --pares (si no, las ventanas arrancan en las dos líneas continuas, las más fuertes) y
+#   crosswalk_min_stripes 7: con 4 (el del paquete) una fila que corta la discontinua, la
+#   continua, la exterior y bordes de cajas parecía un paso de cebra y se borraba entera, con
+#   la discontinua adentro.
+# - max_residual_m 0,03: a esta resolución la línea sale escalonada en la vista cenital (al
+#   fondo un píxel son varios cm) y con 0,02 m se descartaba la línea derecha bien puesta.
+# - Detector l_adaptativo: el video es B/N y la saturación es ruido; hsv_ventanas descarta las
+#   líneas con white_hsv_max S = 60.
+lane_detection:
+  ros__parameters:
+    detector: l_adaptativo
+    morph_kernel_px: 1
+    camera_intrinsics: [184.0, 184.0, 120.0, 118.0, 368.0, 236.0]
+    calib_height_m: 0.28
+    calib_pitch_deg: 16.0
+    calib_roll_deg: 0.0
+    lane_width_m: 0.40
+    # La escala de esta cámara es aproximada: con ±0,05 m quedan 83 % de cuadros con dos
+    # líneas; con ±0,09 m, 98 %.
+    lane_width_tolerance_m: 0.09
+    max_residual_m: 0.03
+    calib_forward_near_m: 0.20
+    calib_forward_far_m: 1.40
+    calib_half_width_m: 0.90
+    crosswalk_min_stripes: 7
+    roi_top_fraction: 0.30
+
+# Solo para probar_imagen.py: el capó del auto, tapado de negro antes de detectar (fracciones
+# de la imagen, x e y). Tiene partes blancas y está siempre en el mismo lugar del cuadro.
+probar_imagen:
+  capo: [[0.0, 0.60], [0.10, 0.66], [0.45, 0.66], [0.48, 1.0], [0.0, 1.0]]

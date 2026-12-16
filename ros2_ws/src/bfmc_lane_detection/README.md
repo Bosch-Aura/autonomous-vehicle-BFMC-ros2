@@ -56,6 +56,23 @@ Para agregar uno: una clase en `detectores/` que herede de `LaneDetector` y reem
 
 **Vista ampliada.** La vista cenital mide 0,80 m de ancho (`calib_half_width_m: 0.40`, `warp_width: 640`), con la misma escala de 1,25 mm/px que la de 0,50 m: en las curvas cerradas la línea de afuera ya no se sale de la vista. `intersection_row_fraction` bajó a 0.35 porque es una fracción del ancho de la vista.
 
+## Limpieza y búsqueda elegidas con videos (A2-158)
+
+Seis pasos elegidos con `herramientas/probar_imagen` (ahí eran flags; ver su README). Con los mismos valores andan en los tres videos de prueba, y el `params.yaml` los trae prendidos. Cada uno se apaga con `0` / `false`.
+
+| Parámetro | Qué hace | Por qué |
+|---|---|---|
+| `edge_bright_fraction` (0.25) | Borra de la máscara las manchas que tienen un lado claro: son bordes entre dos pisos, no líneas pintadas (una línea es más clara que el piso a los dos lados) | El umbral adaptativo marcaba blanco el borde de la lona |
+| `blob_max_width_m` (0.03 m) | En la vista cenital, de cada mancha con ancho medio mayor (área / alto) borra las filas anchas; lo que queda se conserva si mide 8 cm de alto | Cajas pegadas a la línea la doblaban. Una línea mide ~2 cm |
+| `anchor_mask` | Tapa lo que está más allá de la línea más cercana al auto (prolongada por sus puntas). Si queda una sola línea y es el ancla, su lado (izquierda o derecha) sale del ancla | Otras líneas y pisos más allá del carril |
+| `paired_start` | Las ventanas arrancan en el par de picos separado por un ancho de carril cuyo centro queda más cerca del auto, no en los dos más fuertes | Con la vista ancha, las continuas (la del carril y la exterior) le ganaban a la discontinua |
+| `parallel_fit` | Con las dos líneas, se ajustan juntas con la misma forma y distinta posición | La continua le presta la forma a la discontinua, que con un solo trazo abría la punta |
+| `near_side_wins` | Si las dos no están a un ancho de carril, queda la que tiene más píxeles en el tercio de abajo de la vista (no la de menor residuo) | La lejana llega a la fila de medición extrapolada: el rumbo salía al revés en curvas cerradas |
+
+La intersección (`intersection_detected`) se mide **antes** de `blob_max_width_m` y `anchor_mask`: una línea de pare es una mancha ancha y se borraría.
+
+Se eligieron con `detector: l_adaptativo` (el de los videos); con `hsv_ventanas` no se probaron en video.
+
 ## Chequeos y fallback (A2-152)
 
 **Chequeos de cada imagen** (`lane_detection_logic.py`, sin memoria). Una línea se descarta si:
@@ -135,6 +152,7 @@ Viven en [`config/params.yaml`](config/params.yaml). El nodo no tiene valores po
 | Predeterminados | `reset_service` |
 | Estado del auto | `hardware_status_topic` |
 | Líneas | `n_windows`, `window_margin_px`, `min_pixels` |
+| Limpieza y búsqueda (A2-158) | `edge_bright_fraction`, `blob_max_width_m`, `anchor_mask`, `paired_start`, `parallel_fit`, `near_side_wins` |
 | Chequeos (A2-152) | `min_windows`, `max_residual_m`, `min_curve_radius_m`, `lane_width_tolerance_m`, `width_check_fractions` |
 | Fallback y búsqueda (A2-152, A2-153) | `lost_timeout_s`, `search_margin_m` |
 | Medición | `reference_row_fraction`, `full_confidence_pixels` |

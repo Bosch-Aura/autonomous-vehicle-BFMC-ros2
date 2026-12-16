@@ -13,7 +13,7 @@ from pathlib import Path
 from bfmc_lane_detection.ground_calibration import lane_config_desde_parametros
 from bfmc_lane_detection.lane_detection_logic import LaneDetector
 import pytest
-from synthetic_lanes import a_vista_de_camara, carril_cenital, lienzo, linea
+from synthetic_lanes import a_vista_de_camara, carril_cenital, con_piso, lienzo, linea
 import yaml
 
 PARAMS = Path(__file__).resolve().parents[1] / 'config' / 'params.yaml'
@@ -49,7 +49,7 @@ def vista_de_camara(detector, geometria, x_izquierda, x_derecha, desvio_arriba=0
     ancho, alto, _ = geometria
     cenital = carril_cenital(ancho, alto, x_izquierda, x_derecha, desvio_arriba, grosor=10)
     matriz = detector.warp_matrix(CAMARA_ANCHO, CAMARA_ALTO)
-    return a_vista_de_camara(cenital, matriz, CAMARA_ANCHO, CAMARA_ALTO)
+    return a_vista_de_camara(con_piso(cenital), matriz, CAMARA_ANCHO, CAMARA_ALTO)
 
 
 def test_el_yaml_trae_una_configuracion_valida(detector):
@@ -106,8 +106,8 @@ def test_una_franja_horizontal_en_el_piso_se_detecta_como_interseccion(detector,
     centro = ancho / 2
     cenital = carril_cenital(ancho, alto, *lineas(centro, carril), grosor=10)
     linea(cenital, (0, int(alto * 0.8)), (ancho - 1, int(alto * 0.8)), grosor=14)
-    frame = a_vista_de_camara(
-        cenital, detector.warp_matrix(CAMARA_ANCHO, CAMARA_ALTO), CAMARA_ANCHO, CAMARA_ALTO)
+    matriz = detector.warp_matrix(CAMARA_ANCHO, CAMARA_ALTO)
+    frame = a_vista_de_camara(con_piso(cenital), matriz, CAMARA_ANCHO, CAMARA_ALTO)
     resultado = detector.detect(frame)
     assert resultado.intersection_detected is True
     assert resultado.detected is True
