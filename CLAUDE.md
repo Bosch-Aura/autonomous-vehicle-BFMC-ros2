@@ -38,7 +38,13 @@ Reglas que respeta todo nodo:
 - La lógica es pura y recibe el tiempo como argumento: sin `time.sleep` ni lectura del reloj dentro de la lógica.
 - Cada paquete trae su `README.md` con topics, parámetros y cómo probarlo.
 
-Las skills del proyecto viven en `.claude/skills/`. Usalas al agregar nodos o tests.
+Las skills del proyecto viven en `.claude/skills/`:
+
+- `aprender-av`: aprender conceptos de vehículos autónomos, desde cero.
+- `entender-repo`: entender cómo funciona este repositorio.
+- `nuevo-nodo` y `escribir-tests`: usalas al agregar nodos o tests.
+
+El método de enseñanza de las dos primeras y los estudios que lo respaldan están en [`docs/METODO-DE-ENSENANZA.md`](docs/METODO-DE-ENSENANZA.md).
 
 ## Convenciones de ramas
 
